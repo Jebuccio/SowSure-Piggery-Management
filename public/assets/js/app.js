@@ -1,4 +1,32 @@
 (() => {
+  // --- Dark / Light Mode Toggle (TC-DASH-009) ---
+  const syncThemeUI = (theme) => {
+    const isDark = theme === "dark";
+    document.documentElement.setAttribute("data-theme", theme);
+    document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(isDark));
+      const icon = btn.querySelector("[data-theme-icon]");
+      const label = btn.querySelector("[data-theme-label]");
+      if (icon) icon.textContent = isDark ? "☀️" : "🌙";
+      if (label) label.textContent = isDark ? "Light mode" : "Dark mode";
+    });
+  };
+
+  const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
+  syncThemeUI(currentTheme);
+
+  document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const active = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      const next = active === "dark" ? "light" : "dark";
+      try {
+        localStorage.setItem("sowsure_theme", next);
+      } catch (e) {}
+      syncThemeUI(next);
+    });
+  });
+
+  // --- Existing UI Helpers ---
   document.querySelectorAll("[data-dismiss]").forEach((button) => {
     button.addEventListener("click", () => button.closest(".flash")?.remove());
   });

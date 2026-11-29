@@ -25,6 +25,10 @@ $navItems = [
         <?php endforeach; ?>
     </nav>
     <div class="sidebar-account">
+        <button type="button" class="theme-toggle-sidebar" data-theme-toggle aria-label="Toggle dark or light mode">
+            <span data-theme-icon aria-hidden="true">🌙</span>
+            <span data-theme-label>Dark mode</span>
+        </button>
         <a href="<?= e(url('/profile.php')) ?>">
             <span class="avatar"><?= e(strtoupper(mb_substr($profile['full_name'] ?? 'U', 0, 1))) ?></span>
             <span><strong><?= e($profile['full_name'] ?? 'Your profile') ?></strong><small><?= e($profile['farm_name'] ?? '') ?></small></span>
@@ -39,9 +43,14 @@ $navItems = [
     <a class="brand" href="<?= e(url('/dashboard.php')) ?>">
         <span class="brand-mark">S</span><strong>SowSure</strong>
     </a>
-    <a class="avatar" href="<?= e(url('/profile.php')) ?>" aria-label="Open profile">
-        <?= e(strtoupper(mb_substr($profile['full_name'] ?? 'U', 0, 1))) ?>
-    </a>
+    <div style="display:flex;align-items:center;gap:0.6rem;">
+        <button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Toggle dark or light mode" style="padding:0.4rem 0.65rem;min-height:36px;">
+            <span data-theme-icon aria-hidden="true">🌙</span>
+        </button>
+        <a class="avatar" href="<?= e(url('/profile.php')) ?>" aria-label="Open profile">
+            <?= e(strtoupper(mb_substr($profile['full_name'] ?? 'U', 0, 1))) ?>
+        </a>
+    </div>
 </header>
 <nav class="bottom-nav" aria-label="Mobile navigation">
     <?php foreach ($navItems as [$href, $label, $icon]): ?>

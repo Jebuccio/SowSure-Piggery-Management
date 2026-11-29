@@ -14,6 +14,16 @@ $flashMessages = pull_flash();
     <meta name="description" content="SowSure sow breeding and care tracking system">
     <meta name="theme-color" content="#214e34">
     <title><?= e($pageTitle) ?> · SowSure</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('sowsure_theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
     <link rel="stylesheet" href="<?= e(url('/assets/css/app.css')) ?>">
     <script src="<?= e(url('/assets/js/app.js')) ?>" defer></script>
 </head>
@@ -28,6 +38,10 @@ $flashMessages = pull_flash();
             <span><strong>SowSure</strong><small>Smart piggery management</small></span>
         </a>
         <nav aria-label="Account navigation">
+            <button type="button" class="theme-toggle-btn" data-theme-toggle aria-label="Toggle dark or light mode">
+                <span data-theme-icon aria-hidden="true">🌙</span>
+                <span data-theme-label>Dark mode</span>
+            </button>
             <a href="<?= e(url('/login.php')) ?>">Sign in</a>
             <a class="button button-small" href="<?= e(url('/register.php')) ?>">Create account</a>
         </nav>

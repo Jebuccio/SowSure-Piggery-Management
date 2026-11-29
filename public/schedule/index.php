@@ -4,18 +4,89 @@ require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_auth();
 
 $today = manila_today();
+$userId = auth_user_id();
+$token = access_token();
+
+// Determine active month (YYYY-MM) and selected date (YYYY-MM-DD)
+$rawMonth = (string) ($_GET['month'] ?? substr($today, 0, 7));
+if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $rawMonth)) {
+    $rawMonth = substr($today, 0, 7);
+}
+
+$rawSelected = (string) ($_GET['date'] ?? $today);
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawSelected)) {
+    $rawSelected = $today;
+}
+
+// Handle Add / Delete Date Notes (TC-DASH-010)
+if (method_is('POST')) {
+    verify_csrf();
+    $action = (string) ($_POST['action'] ?? '');
+    $targetDate = trim((string) ($_POST['note_date'] ?? $rawSelected));
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $targetDate)) {
+        $targetDate = $today;
+    }
+    $redirectMonth = substr($targetDate, 0, 7);
+
+    try {
+        if ($action === 'add_note') {
+            $title = clean_text($_POST['title'] ?? '', 80);
+            $noteText = trim((string) ($_POST['note_text'] ?? ''));
+            if ($noteText === '') {
+                throw new RuntimeException('Please enter a note before saving.');
+            }
+            if ($title === '') {
+                $title = 'Farm Note';
+            }
+
+            $supabase->insert('calendar_notes', [
+                'owner_id' => $userId,
+                'note_date' => $targetDate,
+                'title' => $title,
+                'note_text' => $noteText,
+            ], $token);
+
+            flash('success', 'Note saved for ' . format_date($targetDate) . '.');
+            redirect('/schedule/index.php?month=' . rawurlencode($redirectMonth) . '&date=' . rawurlencode($targetDate));
+        }
+
+        if ($action === 'delete_note') {
+            $noteId = trim((string) ($_POST['note_id'] ?? ''));
+            if ($noteId === '') {
+                throw new RuntimeException('Missing note identifier.');
+            }
+
+            $supabase->delete('calendar_notes', [
+                'id' => 'eq.' . $noteId,
+                'owner_id' => 'eq.' . $userId,
+            ], $token);
+
+            flash('success', 'Calendar note deleted.');
+            redirect('/schedule/index.php?month=' . rawurlencode($redirectMonth) . '&date=' . rawurlencode($targetDate));
+        }
+    } catch (Throwable $exception) {
+        error_log('Calendar note action failed (' . $action . '): ' . $exception->getMessage());
+        flash('error', $exception->getMessage());
+        redirect('/schedule/index.php?month=' . rawurlencode($redirectMonth) . '&date=' . rawurlencode($targetDate));
+    }
+}
+
 $loadError = null;
+$notesWarning = null;
+
+// 1. Load active breeding / gestation records
 try {
     $rows = $supabase->select('breeding_records', [
         'select' => 'id,sow_id,breeding_date,expected_farrowing_date,sows(name,tag_number,status,archived_at)',
-        'owner_id' => 'eq.' . auth_user_id(),
+        'owner_id' => 'eq.' . $userId,
         'order' => 'breeding_date.desc',
-    ], access_token());
+    ], $token);
 } catch (Throwable $exception) {
     error_log('Schedule failed: ' . $exception->getMessage());
     $rows = [];
     $loadError = 'We could not load the gestation schedule.';
 }
+
 $latest = [];
 foreach ($rows as $row) {
     if (($row['sows']['archived_at'] ?? null) === null && !isset($latest[$row['sow_id']])) {
@@ -24,6 +95,81 @@ foreach ($rows as $row) {
 }
 $schedule = array_values($latest);
 usort($schedule, static fn (array $a, array $b): int => strcmp($a['expected_farrowing_date'], $b['expected_farrowing_date']));
+
+// 2. Load scheduled care activities
+try {
+    $careRows = $supabase->select('care_activities', [
+        'select' => 'id,sow_id,activity_type,scheduled_date,completed_at,sows(name,tag_number,archived_at)',
+        'owner_id' => 'eq.' . $userId,
+        'order' => 'scheduled_date.asc',
+    ], $token);
+} catch (Throwable $exception) {
+    error_log('Schedule care failed: ' . $exception->getMessage());
+    $careRows = [];
+}
+
+// 3. Load custom calendar date notes
+try {
+    $calendarNotes = $supabase->select('calendar_notes', [
+        'select' => 'id,note_date,title,note_text,created_at',
+        'owner_id' => 'eq.' . $userId,
+        'order' => 'created_at.asc',
+    ], $token);
+} catch (Throwable $exception) {
+    error_log('Calendar notes load failed: ' . $exception->getMessage());
+    $calendarNotes = [];
+    $notesWarning = 'Calendar notes table is not set up yet in Supabase. Run the calendar_notes SQL snippet to enable saving date notes.';
+}
+
+// Group events by YYYY-MM-DD for fast calendar rendering
+$eventsByDate = [];
+foreach ($schedule as $rec) {
+    $d = $rec['expected_farrowing_date'];
+    $sowName = $rec['sows']['name'] ?? 'Sow';
+    $eventsByDate[$d][] = [
+        'type' => 'farrowing',
+        'label' => 'Farrowing: ' . $sowName,
+        'detail' => 'Tag ' . ($rec['sows']['tag_number'] ?? '—') . ' · Bred ' . format_date($rec['breeding_date']),
+        'url' => url('/sows/view.php?id=' . rawurlencode($rec['sow_id'])),
+    ];
+}
+
+foreach ($careRows as $act) {
+    if (($act['sows']['archived_at'] ?? null) !== null) {
+        continue;
+    }
+    $d = $act['scheduled_date'];
+    $sowName = $act['sows']['name'] ?? 'Sow';
+    $actTitle = ucwords(str_replace('_', ' ', (string) $act['activity_type']));
+    $eventsByDate[$d][] = [
+        'type' => 'care',
+        'label' => $actTitle . ': ' . $sowName,
+        'detail' => ($act['completed_at'] ? 'Completed' : 'Pending') . ' · Tag ' . ($act['sows']['tag_number'] ?? '—'),
+        'url' => url('/care/edit.php?id=' . rawurlencode($act['id'])),
+    ];
+}
+
+foreach ($calendarNotes as $note) {
+    $d = $note['note_date'];
+    $eventsByDate[$d][] = [
+        'type' => 'note',
+        'id' => $note['id'],
+        'label' => $note['title'],
+        'detail' => $note['note_text'],
+    ];
+}
+
+// Build Month Grid Calculations
+$firstOfMonth = new DateTimeImmutable($rawMonth . '-01');
+$prevMonth = $firstOfMonth->modify('-1 month')->format('Y-m');
+$nextMonth = $firstOfMonth->modify('+1 month')->format('Y-m');
+$monthLabel = $firstOfMonth->format('F Y');
+$daysInMonth = (int) $firstOfMonth->format('t');
+$startWeekday = (int) $firstOfMonth->format('w'); // 0 = Sun, 6 = Sat
+$totalCells = (int) (ceil(($startWeekday + $daysInMonth) / 7) * 7);
+$gridStart = $firstOfMonth->modify('-' . $startWeekday . ' days');
+
+$selectedEvents = $eventsByDate[$rawSelected] ?? [];
 
 function gestation_state(string $date, string $today): array
 {
@@ -37,15 +183,321 @@ function gestation_state(string $date, string $today): array
     return ['On track', 'status-gestating', $days];
 }
 
-$pageTitle = 'Gestation schedule';
+$pageTitle = 'Gestation & Farm Calendar';
 require dirname(__DIR__, 2) . '/includes/header.php';
 ?>
+<style>
+.gcal-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(300px, 0.85fr);
+    gap: 1.25rem;
+    align-items: start;
+    margin-bottom: 2rem;
+}
+@media (max-width: 960px) {
+    .gcal-layout {
+        grid-template-columns: 1fr;
+    }
+}
+.gcal-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--line);
+}
+.gcal-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+.gcal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--muted);
+}
+.gcal-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.gcal-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.gcal-dot.farrowing { background: #2f7a50; }
+.gcal-dot.care { background: #b56c43; }
+.gcal-dot.note { background: #c49b52; }
+
+.gcal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+    background: var(--forest-50);
+}
+.gcal-weekdays div {
+    padding: 0.55rem 0.4rem;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.gcal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.gcal-cell {
+    min-height: 106px;
+    padding: 0.45rem;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    text-decoration: none;
+    color: var(--ink);
+    transition: background 120ms ease;
+    overflow: hidden;
+}
+.gcal-cell:nth-child(7n) {
+    border-right: 0;
+}
+.gcal-cell:hover {
+    background: var(--forest-50);
+}
+.gcal-cell.outside {
+    opacity: 0.48;
+}
+.gcal-cell.selected {
+    background: var(--forest-50);
+    box-shadow: inset 0 0 0 2px var(--forest-700);
+}
+.gcal-day-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.gcal-cell.today .gcal-day-num {
+    background: var(--forest-800);
+    color: #ffffff;
+}
+html[data-theme="dark"] .gcal-cell.today .gcal-day-num {
+    background: #399160;
+    color: #ffffff;
+}
+.gcal-pill {
+    display: block;
+    padding: 0.16rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.gcal-pill.farrowing {
+    background: #dff0e4;
+    color: #1c472d;
+}
+.gcal-pill.care {
+    background: var(--earth-soft);
+    color: #7d492b;
+}
+.gcal-pill.note {
+    background: var(--gold-soft);
+    color: #6b4e16;
+}
+html[data-theme="dark"] .gcal-pill.farrowing {
+    background: #1f4531;
+    color: #c5ebd0;
+}
+html[data-theme="dark"] .gcal-pill.care {
+    background: #4a3022;
+    color: #f7d2ba;
+}
+html[data-theme="dark"] .gcal-pill.note {
+    background: #4a3b1d;
+    color: #fce7b6;
+}
+.gcal-more {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--muted);
+    padding-left: 0.25rem;
+}
+.gcal-drawer {
+    padding: 1.35rem;
+    position: sticky;
+    top: 1.5rem;
+}
+.gcal-event-list {
+    display: grid;
+    gap: 0.65rem;
+    margin: 1rem 0 1.25rem;
+}
+.gcal-event-card {
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--cream);
+}
+.gcal-event-card header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+}
+.gcal-event-card p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--muted);
+    line-height: 1.45;
+}
+@media (max-width: 640px) {
+    .gcal-cell {
+        min-height: 72px;
+        padding: 0.3rem;
+    }
+    .gcal-pill {
+        font-size: 0.62rem;
+        padding: 0.1rem 0.25rem;
+    }
+}
+</style>
+
 <div class="page-heading">
-    <div><span class="eyebrow">114-day calendar</span><h1>Gestation schedule</h1><p>The latest breeding record for each active sow determines the current expected date.</p></div>
-    <a class="button" href="<?= e(url('/breeding/create.php')) ?>">Add breeding</a>
+    <div>
+        <span class="eyebrow">114-day schedule &amp; farm planner</span>
+        <h1>Gestation &amp; Farm Calendar</h1>
+        <p>Browse expected farrowing dates, scheduled care, and add custom notes to any calendar date.</p>
+    </div>
+    <div class="button-row">
+        <a class="button button-secondary" href="<?= e(url('/care/create.php')) ?>">Schedule care</a>
+        <a class="button" href="<?= e(url('/breeding/create.php')) ?>">Add breeding</a>
+    </div>
 </div>
-<div class="rule-banner card"><span class="rule-number">114</span><div><strong>Expected farrowing rule</strong><p>Breeding date + 114 calendar days. Dates are stored as calendar dates to avoid timezone shifts.</p></div></div>
+
 <?php if ($loadError): ?><div class="form-alert"><?= e($loadError) ?></div><?php endif; ?>
+<?php if ($notesWarning): ?><div class="info-banner"><?= e($notesWarning) ?></div><?php endif; ?>
+
+<!-- Interactive Google Calendar-Style Workspace -->
+<section class="gcal-layout" aria-label="Farm Calendar">
+    <div class="card" style="padding:0;overflow:hidden;">
+        <div class="gcal-header">
+            <div class="gcal-nav">
+                <a class="button button-secondary button-small" href="<?= e(url('/schedule/index.php?month=' . rawurlencode($prevMonth) . '&date=' . rawurlencode($prevMonth . '-01'))) ?>" aria-label="Previous month">&lsaquo; Prev</a>
+                <a class="button button-secondary button-small" href="<?= e(url('/schedule/index.php?month=' . rawurlencode(substr($today, 0, 7)) . '&date=' . rawurlencode($today))) ?>">Today</a>
+                <a class="button button-secondary button-small" href="<?= e(url('/schedule/index.php?month=' . rawurlencode($nextMonth) . '&date=' . rawurlencode($nextMonth . '-01'))) ?>" aria-label="Next month">Next &rsaquo;</a>
+                <h2 style="margin:0 0 0 0.5rem;font-size:1.25rem;"><?= e($monthLabel) ?></h2>
+            </div>
+            <div class="gcal-legend">
+                <span><i class="gcal-dot farrowing"></i> Farrowing</span>
+                <span><i class="gcal-dot care"></i> Care</span>
+                <span><i class="gcal-dot note"></i> Date Note</span>
+            </div>
+        </div>
+
+        <div class="gcal-weekdays">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+
+        <div class="gcal-grid">
+            <?php for ($i = 0; $i < $totalCells; $i++):
+                $cellDateObj = $gridStart->modify('+' . $i . ' days');
+                $cellDate = $cellDateObj->format('Y-m-d');
+                $cellMonth = $cellDateObj->format('Y-m');
+                $isOutside = $cellMonth !== $rawMonth;
+                $isToday = $cellDate === $today;
+                $isSelected = $cellDate === $rawSelected;
+                $dayEvents = $eventsByDate[$cellDate] ?? [];
+                $classes = 'gcal-cell'
+                    . ($isOutside ? ' outside' : '')
+                    . ($isToday ? ' today' : '')
+                    . ($isSelected ? ' selected' : '');
+            ?>
+                <a class="<?= e($classes) ?>" href="<?= e(url('/schedule/index.php?month=' . rawurlencode($cellMonth) . '&date=' . rawurlencode($cellDate))) ?>">
+                    <span class="gcal-day-num"><?= e($cellDateObj->format('j')) ?></span>
+                    <?php foreach (array_slice($dayEvents, 0, 3) as $ev): ?>
+                        <span class="gcal-pill <?= e($ev['type']) ?>"><?= e($ev['label']) ?></span>
+                    <?php endforeach; ?>
+                    <?php if (count($dayEvents) > 3): ?>
+                        <span class="gcal-more">+<?= count($dayEvents) - 3 ?> more</span>
+                    <?php endif; ?>
+                </a>
+            <?php endfor; ?>
+        </div>
+    </div>
+
+    <!-- Selected Date Inspector & Add Note Panel -->
+    <aside class="card gcal-drawer" aria-label="Selected date details">
+        <span class="eyebrow"><?= $rawSelected === $today ? 'Today' : 'Selected Date' ?></span>
+        <h2 style="margin-bottom:0.2rem;"><?= e(format_date($rawSelected, 'l, M j, Y')) ?></h2>
+        <p style="font-size:0.84rem;color:var(--muted);margin-bottom:0;">
+            <?= count($selectedEvents) === 0 ? 'No events or notes on this date.' : count($selectedEvents) . ' item(s) scheduled' ?>
+        </p>
+
+        <?php if ($selectedEvents): ?>
+            <div class="gcal-event-list">
+                <?php foreach ($selectedEvents as $ev): ?>
+                    <div class="gcal-event-card">
+                        <header>
+                            <span class="gcal-pill <?= e($ev['type']) ?>" style="display:inline-block;">
+                                <?= $ev['type'] === 'farrowing' ? 'Expected Farrowing' : ($ev['type'] === 'care' ? 'Care Activity' : 'Date Note') ?>
+                            </span>
+                            <?php if ($ev['type'] === 'note' && !empty($ev['id'])): ?>
+                                <form method="post" style="margin:0;" onsubmit="return confirm('Delete this date note?');">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="delete_note">
+                                    <input type="hidden" name="note_id" value="<?= e((string) $ev['id']) ?>">
+                                    <input type="hidden" name="note_date" value="<?= e($rawSelected) ?>">
+                                    <button type="submit" class="text-link" style="background:none;border:0;padding:0;cursor:pointer;color:var(--danger);font-size:0.78rem;">Delete</button>
+                                </form>
+                            <?php elseif (!empty($ev['url'])): ?>
+                                <a href="<?= e($ev['url']) ?>" style="font-size:0.78rem;font-weight:700;">Open &rsaquo;</a>
+                            <?php endif; ?>
+                        </header>
+                        <strong style="display:block;font-size:0.92rem;margin-bottom:0.15rem;"><?= e($ev['label']) ?></strong>
+                        <p><?= nl2br(e($ev['detail'])) ?></p>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
+        <form method="post" class="stack-form" style="border-top:1px solid var(--line);padding-top:1rem;margin-top:1rem;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="add_note">
+            <input type="hidden" name="note_date" value="<?= e($rawSelected) ?>">
+            <h3 style="font-size:1rem;margin:0;">Add note for <?= e(format_date($rawSelected, 'M j')) ?></h3>
+            <label>
+                <span>Title <small>(optional)</small></span>
+                <input type="text" name="title" maxlength="80" placeholder="e.g., Check heat, Feed delivery, Pen prep">
+            </label>
+            <label>
+                <span>Note</span>
+                <textarea name="note_text" rows="3" required placeholder="Write farm, breeding, or reminder notes for this date..."></textarea>
+            </label>
+            <button type="submit" class="button button-wide">Save date note</button>
+        </form>
+    </aside>
+</section>
+
+<!-- Existing 114-Day Gestation Schedule Table -->
+<div class="rule-banner card"><span class="rule-number">114</span><div><strong>Expected farrowing rule</strong><p>Breeding date + 114 calendar days. Dates are stored as calendar dates to avoid timezone shifts.</p></div></div>
 <section class="card table-card schedule-table">
 <?php if (!$schedule && !$loadError): ?>
     <div class="empty-state embedded"><span class="empty-icon"><?= nav_icon('calendar') ?></span><h2>Your gestation schedule is empty</h2><p>Add a breeding record to calculate and display an expected farrowing date.</p><a class="button" href="<?= e(url('/breeding/create.php')) ?>">Add breeding record</a></div>
