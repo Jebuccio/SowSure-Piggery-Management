@@ -231,7 +231,7 @@ require dirname(__DIR__) . '/includes/header.php';
                             <svg id="eye_icon_1" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                         </button>
                     </div>
-                    <?php if (isset($errors['password'])): ?><small class="field-error"><?= e($errors['password']) ?></small><?php endif; ?>
+                    
                 </label>
                 <label>Confirm password
                     <div class="password-field-container">
@@ -240,8 +240,10 @@ require dirname(__DIR__) . '/includes/header.php';
                             <svg id="eye_icon_2" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                         </button>
                     </div>
-                    <?php if (isset($errors['password_confirmation'])): ?><small class="field-error"><?= e($errors['password_confirmation']) ?></small><?php endif; ?>
+                    
                 </label>
+                <?php if (isset($errors['password_confirmation'])): ?><small class="field-error"><?= e($errors['password_confirmation']) ?></small><?php endif; ?>
+                <?php if (isset($errors['password'])): ?><small class="field-error"><?= e($errors['password']) ?></small><?php endif; ?>
             </div>
             <p class="password-hint">Use at least 6 characters.</p>
             <label class="checkbox-label"><input type="checkbox" name="terms" value="1" required> <span>I agree to use SowSure for responsible farm record-keeping.</span></label>

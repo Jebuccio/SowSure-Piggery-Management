@@ -18,7 +18,7 @@ if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawSelected)) {
     $rawSelected = $today;
 }
 
-// Handle Add / Delete Date Notes (TC-DASH-010)
+// Handle Add / Delete Date Notes
 if (method_is('POST')) {
     verify_csrf();
     $action = (string) ($_POST['action'] ?? '');
@@ -74,10 +74,10 @@ if (method_is('POST')) {
 $loadError = null;
 $notesWarning = null;
 
-// 1. Load active breeding / gestation records
+// 1. Load active breeding / gestation records (including sow photo_url)
 try {
     $rows = $supabase->select('breeding_records', [
-        'select' => 'id,sow_id,breeding_date,expected_farrowing_date,sows(name,tag_number,status,archived_at)',
+        'select' => 'id,sow_id,breeding_date,expected_farrowing_date,sows(name,tag_number,status,photo_url,archived_at)',
         'owner_id' => 'eq.' . $userId,
         'order' => 'breeding_date.desc',
     ], $token);
@@ -96,10 +96,10 @@ foreach ($rows as $row) {
 $schedule = array_values($latest);
 usort($schedule, static fn (array $a, array $b): int => strcmp($a['expected_farrowing_date'], $b['expected_farrowing_date']));
 
-// 2. Load scheduled care activities
+// 2. Load scheduled care activities (including sow photo_url)
 try {
     $careRows = $supabase->select('care_activities', [
-        'select' => 'id,sow_id,activity_type,scheduled_date,completed_at,sows(name,tag_number,archived_at)',
+        'select' => 'id,sow_id,activity_type,scheduled_date,completed_at,sows(name,tag_number,photo_url,archived_at)',
         'owner_id' => 'eq.' . $userId,
         'order' => 'scheduled_date.asc',
     ], $token);
@@ -129,6 +129,8 @@ foreach ($schedule as $rec) {
     $eventsByDate[$d][] = [
         'type' => 'farrowing',
         'label' => 'Farrowing: ' . $sowName,
+        'sow_name' => $sowName,
+        'photo_url' => $rec['sows']['photo_url'] ?? '',
         'detail' => 'Tag ' . ($rec['sows']['tag_number'] ?? '—') . ' · Bred ' . format_date($rec['breeding_date']),
         'url' => url('/sows/view.php?id=' . rawurlencode($rec['sow_id'])),
     ];
@@ -144,6 +146,8 @@ foreach ($careRows as $act) {
     $eventsByDate[$d][] = [
         'type' => 'care',
         'label' => $actTitle . ': ' . $sowName,
+        'sow_name' => $sowName,
+        'photo_url' => $act['sows']['photo_url'] ?? '',
         'detail' => ($act['completed_at'] ? 'Completed' : 'Pending') . ' · Tag ' . ($act['sows']['tag_number'] ?? '—'),
         'url' => url('/care/edit.php?id=' . rawurlencode($act['id'])),
     ];
@@ -187,9 +191,27 @@ $pageTitle = 'Gestation & Farm Calendar';
 require dirname(__DIR__, 2) . '/includes/header.php';
 ?>
 <style>
+[data-reveal] {
+    opacity: 0;
+    transform: translateY(16px) scale(0.988);
+    transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+}
+[data-reveal].is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-reveal] {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}
+
 .gcal-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.75fr) minmax(300px, 0.85fr);
+    grid-template-columns: minmax(0, 1.75fr) minmax(305px, 0.85fr);
     gap: 1.25rem;
     align-items: start;
     margin-bottom: 2rem;
@@ -199,19 +221,25 @@ require dirname(__DIR__, 2) . '/includes/header.php';
         grid-template-columns: 1fr;
     }
 }
+.gcal-card {
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+}
 .gcal-header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 1rem 1.25rem;
+    padding: 1.05rem 1.3rem;
     border-bottom: 1px solid var(--line);
 }
 .gcal-nav {
     display: flex;
     align-items: center;
     gap: 0.45rem;
+    flex-wrap: wrap;
 }
 .gcal-legend {
     display: flex;
@@ -243,7 +271,7 @@ require dirname(__DIR__, 2) . '/includes/header.php';
     background: var(--forest-50);
 }
 .gcal-weekdays div {
-    padding: 0.55rem 0.4rem;
+    padding: 0.58rem 0.4rem;
     text-align: center;
     font-size: 0.72rem;
     font-weight: 800;
@@ -256,7 +284,7 @@ require dirname(__DIR__, 2) . '/includes/header.php';
     grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 .gcal-cell {
-    min-height: 106px;
+    min-height: 108px;
     padding: 0.45rem;
     border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
@@ -265,7 +293,7 @@ require dirname(__DIR__, 2) . '/includes/header.php';
     gap: 0.25rem;
     text-decoration: none;
     color: var(--ink);
-    transition: background 120ms ease;
+    transition: background-color 140ms ease;
     overflow: hidden;
 }
 .gcal-cell:nth-child(7n) {
@@ -275,7 +303,7 @@ require dirname(__DIR__, 2) . '/includes/header.php';
     background: var(--forest-50);
 }
 .gcal-cell.outside {
-    opacity: 0.48;
+    opacity: 0.46;
 }
 .gcal-cell.selected {
     background: var(--forest-50);
@@ -301,8 +329,8 @@ html[data-theme="dark"] .gcal-cell.today .gcal-day-num {
 }
 .gcal-pill {
     display: block;
-    padding: 0.16rem 0.4rem;
-    border-radius: 5px;
+    padding: 0.16rem 0.42rem;
+    border-radius: 6px;
     font-size: 0.7rem;
     font-weight: 700;
     white-space: nowrap;
@@ -341,6 +369,7 @@ html[data-theme="dark"] .gcal-pill.note {
 }
 .gcal-drawer {
     padding: 1.35rem;
+    border-radius: 18px;
     position: sticky;
     top: 1.5rem;
 }
@@ -350,17 +379,41 @@ html[data-theme="dark"] .gcal-pill.note {
     margin: 1rem 0 1.25rem;
 }
 .gcal-event-card {
-    padding: 0.75rem 0.9rem;
-    border-radius: 10px;
+    padding: 0.8rem 0.9rem;
+    border-radius: 12px;
     border: 1px solid var(--line);
     background: var(--cream);
+    transition: transform 0.18s ease, border-color 0.18s ease;
+}
+.gcal-event-card:hover {
+    transform: translateY(-1px);
+    border-color: rgba(47, 122, 80, 0.45);
 }
 .gcal-event-card header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.45rem;
+}
+.gcal-event-sow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+.gcal-sow-thumb {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1.5px solid var(--line);
+    background: linear-gradient(135deg, #214e34, #367852);
+    color: #ffffff;
+    display: inline-grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 0.92rem;
 }
 .gcal-event-card p {
     margin: 0;
@@ -368,9 +421,16 @@ html[data-theme="dark"] .gcal-pill.note {
     color: var(--muted);
     line-height: 1.45;
 }
+.sched-table-sow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    text-decoration: none;
+    color: inherit;
+}
 @media (max-width: 640px) {
     .gcal-cell {
-        min-height: 72px;
+        min-height: 74px;
         padding: 0.3rem;
     }
     .gcal-pill {
@@ -380,7 +440,7 @@ html[data-theme="dark"] .gcal-pill.note {
 }
 </style>
 
-<div class="page-heading">
+<div class="page-heading" data-reveal>
     <div>
         <span class="eyebrow">114-day schedule &amp; farm planner</span>
         <h1>Gestation &amp; Farm Calendar</h1>
@@ -397,7 +457,7 @@ html[data-theme="dark"] .gcal-pill.note {
 
 <!-- Interactive Google Calendar-Style Workspace -->
 <section class="gcal-layout" aria-label="Farm Calendar">
-    <div class="card" style="padding:0;overflow:hidden;">
+    <div class="card gcal-card" data-reveal style="padding:0;overflow:hidden;">
         <div class="gcal-header">
             <div class="gcal-nav">
                 <a class="button button-secondary button-small" href="<?= e(url('/schedule/index.php?month=' . rawurlencode($prevMonth) . '&date=' . rawurlencode($prevMonth . '-01'))) ?>" aria-label="Previous month">&lsaquo; Prev</a>
@@ -444,7 +504,7 @@ html[data-theme="dark"] .gcal-pill.note {
     </div>
 
     <!-- Selected Date Inspector & Add Note Panel -->
-    <aside class="card gcal-drawer" aria-label="Selected date details">
+    <aside class="card gcal-drawer" data-reveal style="--reveal-delay:60ms;" aria-label="Selected date details">
         <span class="eyebrow"><?= $rawSelected === $today ? 'Today' : 'Selected Date' ?></span>
         <h2 style="margin-bottom:0.2rem;"><?= e(format_date($rawSelected, 'l, M j, Y')) ?></h2>
         <p style="font-size:0.84rem;color:var(--muted);margin-bottom:0;">
@@ -471,8 +531,23 @@ html[data-theme="dark"] .gcal-pill.note {
                                 <a href="<?= e($ev['url']) ?>" style="font-size:0.78rem;font-weight:700;">Open &rsaquo;</a>
                             <?php endif; ?>
                         </header>
-                        <strong style="display:block;font-size:0.92rem;margin-bottom:0.15rem;"><?= e($ev['label']) ?></strong>
-                        <p><?= nl2br(e($ev['detail'])) ?></p>
+
+                        <?php if ($ev['type'] !== 'note'): ?>
+                            <div class="gcal-event-sow">
+                                <?php if (!empty($ev['photo_url'])): ?>
+                                    <img src="<?= e($ev['photo_url']) ?>" alt="<?= e($ev['sow_name'] ?? 'Sow') ?>" class="gcal-sow-thumb">
+                                <?php else: ?>
+                                    <span class="gcal-sow-thumb"><?= e(strtoupper(mb_substr((string) ($ev['sow_name'] ?? 'S'), 0, 1))) ?></span>
+                                <?php endif; ?>
+                                <div>
+                                    <strong style="display:block;font-size:0.92rem;margin-bottom:0.1rem;"><?= e($ev['label']) ?></strong>
+                                    <p><?= e($ev['detail']) ?></p>
+                                </div>
+                            </div>
+                        <?php else: ?>
+                            <strong style="display:block;font-size:0.92rem;margin-bottom:0.15rem;"><?= e($ev['label']) ?></strong>
+                            <p><?= nl2br(e($ev['detail'])) ?></p>
+                        <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -496,9 +571,9 @@ html[data-theme="dark"] .gcal-pill.note {
     </aside>
 </section>
 
-<!-- Existing 114-Day Gestation Schedule Table -->
-<div class="rule-banner card"><span class="rule-number">114</span><div><strong>Expected farrowing rule</strong><p>Breeding date + 114 calendar days. Dates are stored as calendar dates to avoid timezone shifts.</p></div></div>
-<section class="card table-card schedule-table">
+<!-- 114-Day Gestation Schedule Table -->
+<div class="rule-banner card" data-reveal><span class="rule-number">114</span><div><strong>Expected farrowing rule</strong><p>Breeding date + 114 calendar days. Dates are stored as calendar dates to avoid timezone shifts.</p></div></div>
+<section class="card table-card schedule-table" data-reveal>
 <?php if (!$schedule && !$loadError): ?>
     <div class="empty-state embedded"><span class="empty-icon"><?= nav_icon('calendar') ?></span><h2>Your gestation schedule is empty</h2><p>Add a breeding record to calculate and display an expected farrowing date.</p><a class="button" href="<?= e(url('/breeding/create.php')) ?>">Add breeding record</a></div>
 <?php else: ?>
@@ -507,7 +582,19 @@ html[data-theme="dark"] .gcal-pill.note {
         <tbody>
         <?php foreach ($schedule as $record): $sow = $record['sows'] ?? []; [$label, $class, $days] = gestation_state($record['expected_farrowing_date'], $today); ?>
             <tr>
-                <td><a class="table-primary" href="<?= e(url('/sows/view.php?id=' . rawurlencode($record['sow_id']))) ?>"><?= e($sow['name'] ?? 'Sow') ?></a><small>Tag <?= e($sow['tag_number'] ?? '—') ?></small></td>
+                <td>
+                    <a class="sched-table-sow" href="<?= e(url('/sows/view.php?id=' . rawurlencode($record['sow_id']))) ?>">
+                        <?php if (!empty($sow['photo_url'])): ?>
+                            <img src="<?= e($sow['photo_url']) ?>" alt="<?= e($sow['name'] ?? 'Sow') ?>" class="gcal-sow-thumb">
+                        <?php else: ?>
+                            <span class="gcal-sow-thumb"><?= e(strtoupper(mb_substr((string) ($sow['name'] ?? 'S'), 0, 1))) ?></span>
+                        <?php endif; ?>
+                        <span>
+                            <strong class="table-primary" style="display:block;"><?= e($sow['name'] ?? 'Sow') ?></strong>
+                            <small>Tag <?= e($sow['tag_number'] ?? '—') ?></small>
+                        </span>
+                    </a>
+                </td>
                 <td><?= e(format_date($record['breeding_date'])) ?></td>
                 <td><strong><?= e(format_date($record['expected_farrowing_date'])) ?></strong></td>
                 <td><?= $days < 0 ? e(abs($days) . ' days past') : e($days . ' days') ?></td>
@@ -519,5 +606,19 @@ html[data-theme="dark"] .gcal-pill.note {
     </table></div>
 <?php endif; ?>
 </section>
-<p class="schedule-note">Status rule: 0–7 days is “Due soon,” more than 7 days is “On track,” and dates before today are “Past expected date.” Confirm actual farrowing events in farm notes.</p>
+<p class="schedule-note" data-reveal>Status rule: 0–7 days is “Due soon,” more than 7 days is “On track,” and dates before today are “Past expected date.” Confirm actual farrowing events in farm notes.</p>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const revealEls = document.querySelectorAll('[data-reveal]');
+    if ('IntersectionObserver' in window) {
+        const obs = new IntersectionObserver(entries => {
+            entries.forEach(e => e.target.classList.toggle('is-visible', e.isIntersecting));
+        }, { threshold: 0.08 });
+        revealEls.forEach(el => obs.observe(el));
+    } else {
+        revealEls.forEach(el => el.classList.add('is-visible'));
+    }
+});
+</script>
 <?php require dirname(__DIR__, 2) . '/includes/footer.php'; ?>

@@ -16,6 +16,7 @@ $data = json_decode($rawInput, true);
 
 $accessToken = $data['access_token'] ?? $_POST['access_token'] ?? null;
 $refreshToken = $data['refresh_token'] ?? $_POST['refresh_token'] ?? '';
+$expiresIn = (int) ($data['expires_in'] ?? $_POST['expires_in'] ?? 3600);
 
 if (empty($accessToken)) {
     http_response_code(400);
@@ -24,17 +25,22 @@ if (empty($accessToken)) {
 }
 
 try {
-    // Decode the Supabase JWT access token to extract user ID and email securely
+    // Decode the Supabase JWT access token to extract user ID and email
     $user = [];
     $jwtParts = explode('.', (string) $accessToken);
     if (count($jwtParts) === 3) {
-        $payloadJson = base64_decode(str_replace(['-', '_'], ['+', '/'], $jwtParts[1]));
-        $payload = json_decode($payloadJson, true);
+        $payloadB64 = str_replace(['-', '_'], ['+', '/'], $jwtParts[1]);
+        $padLen = strlen($payloadB64) % 4;
+        if ($padLen > 0) {
+            $payloadB64 .= str_repeat('=', 4 - $padLen);
+        }
+        $payloadJson = base64_decode($payloadB64);
+        $payload = json_decode((string) $payloadJson, true);
         if (is_array($payload)) {
             $user = [
                 'id' => $payload['sub'] ?? null,
                 'email' => $payload['email'] ?? null,
-                'user_metadata' => $payload['user_metadata'] ?? []
+                'user_metadata' => $payload['user_metadata'] ?? [],
             ];
         }
     }
@@ -43,11 +49,11 @@ try {
         throw new RuntimeException('Invalid or unreadable access token payload.');
     }
 
-    // Build the complete response structure that store_auth_session() expects
     $responsePayload = [
         'access_token' => $accessToken,
         'refresh_token' => $refreshToken,
-        'user' => $user
+        'expires_in' => $expiresIn > 0 ? $expiresIn : 3600,
+        'user' => $user,
     ];
 
     // Store the auth session in SOWSURE_SESSION
@@ -56,10 +62,12 @@ try {
     // Auto-provision profile row if it doesn't exist
     current_profile();
 
+    // Flush session data before returning JSON so dashboard.php sees it immediately
+    session_write_close();
+
     http_response_code(200);
     echo json_encode(['status' => 'success']);
     exit;
-
 } catch (Throwable $e) {
     error_log('Auth callback error: ' . $e->getMessage());
     http_response_code(500);

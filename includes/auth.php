@@ -21,12 +21,7 @@ function store_auth_session(array $response): void
     if (empty($response['access_token']) || empty($response['user']['id'])) {
         throw new RuntimeException('Authentication response was incomplete.');
     }
-    
-    // Only regenerate session ID if it's a fresh login/transition to avoid dropping data
-    if (session_status() === PHP_SESSION_ACTIVE && !isset($_SESSION['auth'])) {
-        session_regenerate_id(true);
-    }
-    
+
     $_SESSION['started_at'] ??= time();
     $_SESSION['last_activity'] = time();
     $_SESSION['auth'] = [
@@ -44,6 +39,7 @@ function require_auth(): void
     global $supabase;
     if (!is_authenticated()) {
         flash('error', 'Please sign in to continue.');
+        session_write_close();
         redirect('/login.php');
     }
 
@@ -59,6 +55,7 @@ function require_auth(): void
             clear_session();
             session_start();
             flash('error', 'Your session expired. Please sign in again.');
+            session_write_close();
             redirect('/login.php');
         }
     }
@@ -73,30 +70,36 @@ function current_profile(): array
     if (isset($_SESSION['profile']) && is_array($_SESSION['profile']) && !empty($_SESSION['profile'])) {
         return $_SESSION['profile'];
     }
-    
+
     try {
         $userId = auth_user_id();
         $rows = $supabase->select('profiles', [
-            'select' => 'id,full_name,farm_name,username,preferred_language,created_at',
+            'select' => 'id,full_name,farm_name,username,login_email,phone,avatar_url,preferred_language,created_at',
             'id' => 'eq.' . $userId,
             'limit' => '1',
         ], access_token());
-        
+
         if (!empty($rows[0])) {
             $_SESSION['profile'] = $rows[0];
         } else {
             // Auto-provision a profile row for social login users if it doesn't exist yet
-            $email = $_SESSION['auth']['email'] ?? '';
-            $username = $email ? explode('@', $email)[0] : 'farmer_' . substr($userId, 0, 6);
-            
+            $email = trim((string) ($_SESSION['auth']['email'] ?? ''));
+            $baseUsername = $email !== '' ? explode('@', $email)[0] : 'farmer_' . substr($userId, 0, 6);
+            $username = strtolower((string) preg_replace('/[^a-z0-9._-]/i', '', $baseUsername));
+            if (strlen($username) < 3) {
+                $username = 'farmer_' . substr(md5($userId), 0, 6);
+            }
+            $username = substr($username, 0, 29);
+
             $newProfile = [
                 'id' => $userId,
                 'full_name' => 'SowSure Farmer',
                 'farm_name' => 'My Piggery Farm',
                 'username' => $username,
+                'login_email' => $email !== '' ? strtolower($email) : ($userId . '@sowsure.local'),
                 'preferred_language' => 'en',
             ];
-            
+
             $supabase->insert('profiles', $newProfile, access_token());
             $_SESSION['profile'] = $newProfile;
         }
@@ -104,7 +107,7 @@ function current_profile(): array
         error_log('Profile fetch/creation failed: ' . $exception->getMessage());
         $_SESSION['profile'] = [];
     }
-    
+
     return $_SESSION['profile'] ?? [];
 }
 

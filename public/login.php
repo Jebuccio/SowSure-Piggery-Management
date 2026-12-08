@@ -11,7 +11,8 @@ $identifier = '';
 
 // Read any flash message set by register.php or logout.php
 $successNotice = $_SESSION['flash']['success'] ?? ($_SESSION['_flash']['success'] ?? null);
-unset($_SESSION['flash']['success'], $_SESSION['_flash']['success']);
+$errorNotice = $_SESSION['flash']['error'] ?? ($_SESSION['_flash']['error'] ?? null);
+unset($_SESSION['flash']['success'], $_SESSION['_flash']['success'], $_SESSION['flash']['error'], $_SESSION['_flash']['error']);
 
 if (method_is('POST')) {
     verify_csrf();
@@ -31,13 +32,13 @@ if (method_is('POST')) {
                 if (preg_match('/^\+?[0-9]{7,15}$/', $cleanPhone)) {
                     $resolvedEmail = $supabase->phoneEmail($cleanPhone);
                     if ($resolvedEmail === null) {
-                        throw new SupabaseApiException('No account is linked to that phone number.', 401);
+                        throw new SupabaseApiException('No account is linked to that phone number. Try signing in with your email address.', 401);
                     }
                     $email = strtolower($resolvedEmail);
                 } else {
                     $resolvedEmail = $supabase->usernameEmail(strtolower($identifier));
                     if ($resolvedEmail === null) {
-                        throw new SupabaseApiException('No account is linked to that username.', 401);
+                        throw new SupabaseApiException('No account is linked to that username. Try signing in with your email address.', 401);
                     }
                     $email = strtolower($resolvedEmail);
                 }
@@ -46,12 +47,15 @@ if (method_is('POST')) {
             $session = $supabase->authSignIn($email, $password);
             store_auth_session($session);
             flash('success', 'Welcome back to SowSure.');
+            session_write_close();
             redirect('/dashboard.php');
         } catch (Throwable $exception) {
             error_log('Sign-in failed: ' . $exception->getMessage());
             $msg = $exception->getMessage();
             if (stripos($msg, 'Email not confirmed') !== false) {
-                $errors['form'] = 'Please verify your email first: open the confirmation email we sent to your inbox and click the verification link before signing in.';
+                $errors['form'] = 'Please verify your email first: open the confirmation link sent to your inbox (or confirm the user in Supabase Auth) before signing in.';
+            } elseif (stripos($msg, 'Invalid login credentials') !== false) {
+                $errors['form'] = 'Invalid email or password. Double-check your credentials or create an account first.';
             } else {
                 $errors['form'] = 'Sign-in error: ' . $msg;
             }
@@ -85,6 +89,11 @@ require dirname(__DIR__) . '/includes/header.php';
     text-decoration: none !important;
     line-height: 1.4 !important;
     box-sizing: border-box !important;
+}
+
+.auth-card .btn-social-custom:disabled {
+    opacity: 0.65 !important;
+    cursor: wait !important;
 }
 
 .auth-card .btn-google-custom {
@@ -164,9 +173,15 @@ require dirname(__DIR__) . '/includes/header.php';
             </div>
         <?php endif; ?>
 
+        <?php if (!empty($errorNotice) && !isset($errors['form'])): ?>
+            <div class="form-alert" role="alert"><?= e($errorNotice) ?></div>
+        <?php endif; ?>
+
         <?php if (isset($errors['form'])): ?>
             <div class="form-alert" role="alert"><?= e($errors['form']) ?></div>
         <?php endif; ?>
+
+        <div id="oauth-feedback-banner" class="form-alert" role="alert" style="display:none;margin-bottom:16px;"></div>
 
         <div class="social-auth-buttons">
             <button type="button" id="btn-google-action" class="btn-social-custom btn-google-custom">
@@ -207,6 +222,33 @@ require dirname(__DIR__) . '/includes/header.php';
 </section>
 <script>
 (function () {
+    var callbackEndpoint = <?= json_encode(url('/auth_callback.php')) ?>;
+    var dashboardEndpoint = <?= json_encode(url('/dashboard.php')) ?>;
+    var loginEndpoint = <?= json_encode(url('/login.php')) ?>;
+
+    function showOAuthBanner(text, isError) {
+        var banner = document.getElementById('oauth-feedback-banner');
+        if (!banner) return;
+        banner.textContent = text;
+        banner.style.display = 'block';
+        if (isError) {
+            banner.style.background = '';
+            banner.style.borderColor = '';
+            banner.style.color = '';
+        } else {
+            banner.style.background = '#ecfdf5';
+            banner.style.borderColor = '#10b981';
+            banner.style.color = '#065f46';
+        }
+    }
+
+    function setSocialButtonsDisabled(disabled) {
+        var googleBtn = document.getElementById('btn-google-action');
+        var facebookBtn = document.getElementById('btn-facebook-action');
+        if (googleBtn) googleBtn.disabled = disabled;
+        if (facebookBtn) facebookBtn.disabled = disabled;
+    }
+
     function clearPrefilledFields() {
         var isPostAttempt = <?= method_is('POST') ? 'true' : 'false' ?>;
         if (!isPostAttempt) {
@@ -225,13 +267,15 @@ require dirname(__DIR__) . '/includes/header.php';
         var facebookBtn = document.getElementById('btn-facebook-action');
 
         function startOAuth(provider) {
-            var supabaseUrl = 'https://eefuplooeyhwomvwydew.supabase.co';
+            var supabaseUrl = <?= json_encode(rtrim((string) ($supabaseConfig['url'] ?? 'https://eefuplooeyhwomvwydew.supabase.co'), '/')) ?>;
             var isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
             var origin = isLocal
                 ? window.location.origin
                 : window.location.origin.replace(/^http:\/\//i, 'https://');
-            var redirectTo = origin + '/login.php';
-            window.location.href = supabaseUrl + '/auth/v1/authorize?provider=' + provider + '&redirect_to=' + encodeURIComponent(redirectTo) + '&flow_type=token';
+            var redirectTo = origin + loginEndpoint;
+            setSocialButtonsDisabled(true);
+            showOAuthBanner('Redirecting to ' + (provider === 'google' ? 'Google' : 'Facebook') + '...', false);
+            window.location.href = supabaseUrl + '/auth/v1/authorize?provider=' + encodeURIComponent(provider) + '&redirect_to=' + encodeURIComponent(redirectTo);
         }
 
         if (googleBtn) {
@@ -259,32 +303,67 @@ require dirname(__DIR__) . '/includes/header.php';
             });
         }
 
-        if (window.location.hash && window.location.hash.indexOf('access_token=') !== -1) {
-            var hashParams = new URLSearchParams(window.location.hash.substring(1));
-            var accessToken = hashParams.get('access_token');
-            var refreshToken = hashParams.get('refresh_token');
+        // Handle OAuth hash or query parameters returned by Supabase / provider
+        var rawHash = window.location.hash ? window.location.hash.substring(1) : '';
+        var hashParams = new URLSearchParams(rawHash);
+        var queryParams = new URLSearchParams(window.location.search);
 
-            if (accessToken) {
-                fetch('/auth_callback.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        access_token: accessToken,
-                        refresh_token: refreshToken
-                    })
-                })
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    if (data.status === 'success') {
-                        window.location.href = '/dashboard.php';
-                    } else {
-                        alert('Auth error: ' + (data.message || 'Unknown error'));
-                    }
-                })
-                .catch(function (err) {
-                    console.error('Callback error:', err);
-                });
+        var oauthError = hashParams.get('error') || queryParams.get('error');
+        var oauthErrorDesc = hashParams.get('error_description') || queryParams.get('error_description');
+
+        if (oauthError || oauthErrorDesc) {
+            var readableError = decodeURIComponent((oauthErrorDesc || oauthError || 'OAuth authentication failed.').replace(/\+/g, ' '));
+            showOAuthBanner('Social sign-in error: ' + readableError, true);
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', loginEndpoint);
             }
+            return;
+        }
+
+        var accessToken = hashParams.get('access_token');
+        var refreshToken = hashParams.get('refresh_token') || '';
+        var expiresIn = hashParams.get('expires_in') || '3600';
+
+        if (accessToken) {
+            setSocialButtonsDisabled(true);
+            showOAuthBanner('Completing sign-in, please wait...', false);
+
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, '', loginEndpoint);
+            }
+
+            fetch(callbackEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    access_token: accessToken,
+                    refresh_token: refreshToken,
+                    expires_in: expiresIn
+                })
+            })
+            .then(function (r) {
+                return r.text().then(function (text) {
+                    var parsed = null;
+                    try {
+                        parsed = JSON.parse(text);
+                    } catch (e) {
+                        throw new Error('Callback returned invalid JSON (HTTP ' + r.status + '): ' + text.slice(0, 140));
+                    }
+                    if (!r.ok || !parsed || parsed.status !== 'success') {
+                        throw new Error((parsed && (parsed.message || parsed.error)) || ('Server error HTTP ' + r.status));
+                    }
+                    return parsed;
+                });
+            })
+            .then(function () {
+                window.location.replace(dashboardEndpoint);
+            })
+            .catch(function (err) {
+                console.error('Callback error:', err);
+                setSocialButtonsDisabled(false);
+                showOAuthBanner('Sign-in callback error: ' + (err && err.message ? err.message : 'Unknown error'), true);
+            });
         }
     }
 

@@ -3714,16 +3714,15 @@ td small {
 .theme-toggle-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  min-height: 40px;
-  padding: 0.45rem 0.9rem;
+  
+  min-height: 3px;
+  padding: 0.5rem 0.5rem;
   color: var(--forest-950);
   background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: transparent;
+  border-radius: 100px;
   cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: 700;
+
   transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 

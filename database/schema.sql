@@ -9,11 +9,18 @@ create table if not exists public.profiles (
     farm_name text not null check (char_length(trim(farm_name)) between 2 and 120),
     username text not null,
     login_email text not null,
+    phone text,
+    avatar_url text,
     preferred_language text not null default 'en' check (preferred_language in ('en')),
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
     constraint profiles_username_format check (username ~ '^[a-z0-9][a-z0-9._-]{2,29}$')
 );
+
+-- Ensure columns exist if profiles table was already created earlier
+alter table public.profiles
+    add column if not exists phone text,
+    add column if not exists avatar_url text;
 
 create unique index if not exists profiles_username_unique
     on public.profiles (lower(username));
@@ -28,10 +35,15 @@ create table if not exists public.sows (
     status text not null default 'healthy'
         check (status in ('healthy', 'breeding', 'gestating', 'isolated')),
     notes text check (notes is null or char_length(notes) <= 2000),
+    photo_url text,
     created_at timestamptz not null default now(),
     updated_at timestamptz not null default now(),
     archived_at timestamptz
 );
+
+-- Ensure photo_url exists if sows table was already created earlier
+alter table public.sows
+    add column if not exists photo_url text;
 
 -- Tag numbers are unique per owner, not globally across all farms.
 create unique index if not exists sows_owner_tag_unique
@@ -72,6 +84,19 @@ create index if not exists care_owner_schedule_idx
     on public.care_activities (owner_id, completed_at, scheduled_date);
 create index if not exists care_sow_schedule_idx
     on public.care_activities (sow_id, scheduled_date desc);
+
+create table if not exists public.calendar_notes (
+    id uuid primary key default gen_random_uuid(),
+    owner_id uuid not null references public.profiles(id) on delete cascade,
+    note_date date not null,
+    title text not null check (char_length(trim(title)) between 1 and 80),
+    note_text text not null check (char_length(trim(note_text)) between 1 and 2000),
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now()
+);
+
+create index if not exists calendar_notes_owner_date_idx
+    on public.calendar_notes (owner_id, note_date);
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -129,6 +154,9 @@ for each row execute function public.set_updated_at();
 drop trigger if exists care_updated_at on public.care_activities;
 create trigger care_updated_at before update on public.care_activities
 for each row execute function public.set_updated_at();
+drop trigger if exists calendar_notes_updated_at on public.calendar_notes;
+create trigger calendar_notes_updated_at before update on public.calendar_notes
+for each row execute function public.set_updated_at();
 
 drop trigger if exists breeding_owner_guard on public.breeding_records;
 create trigger breeding_owner_guard before insert or update on public.breeding_records
@@ -144,7 +172,7 @@ drop trigger if exists care_future_date_guard on public.care_activities;
 create trigger care_future_date_guard before insert or update on public.care_activities
 for each row execute function public.reject_past_care_date();
 
--- Enhanced handle_new_user with safe fallbacks for Google OAuth metadata
+-- Enhanced handle_new_user with safe fallbacks for Google OAuth metadata & phone
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -156,9 +184,11 @@ declare
     _farm_name text;
     _username text;
     _email text;
+    _phone text;
 begin
     _email := lower(coalesce(new.email, 'user@example.com'));
-    
+    _phone := nullif(trim(coalesce(new.raw_user_meta_data ->> 'phone', new.phone, '')), '');
+
     _full_name := trim(coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', split_part(_email, '@', 1), 'Farm User'));
     if length(_full_name) < 2 then
         _full_name := 'Farm User';
@@ -174,20 +204,25 @@ begin
     if length(_username) < 3 then
         _username := 'user_' || substr(md5(random()::text), 1, 6);
     end if;
-    if length(_username) > 29 then
-        _username := substr(_username, 1, 29);
+    if length(_username) > 24 then
+        _username := substr(_username, 1, 24);
     end if;
 
-    insert into public.profiles (id, full_name, farm_name, username, login_email)
+    if exists (select 1 from public.profiles where lower(username) = _username) then
+        _username := _username || '_' || substr(md5(random()::text), 1, 4);
+    end if;
+
+    insert into public.profiles (id, full_name, farm_name, username, login_email, phone)
     values (
         new.id,
         _full_name,
         _farm_name,
         _username,
-        _email
+        _email,
+        _phone
     )
     on conflict (id) do nothing;
-    
+
     return new;
 end;
 $$;
@@ -202,6 +237,7 @@ alter table public.profiles enable row level security;
 alter table public.sows enable row level security;
 alter table public.breeding_records enable row level security;
 alter table public.care_activities enable row level security;
+alter table public.calendar_notes enable row level security;
 
 -- Create RLS Policies for secure data isolation
 drop policy if exists "Users can view own profile" on public.profiles;
@@ -210,6 +246,7 @@ drop policy if exists "Users can update own profile" on public.profiles;
 drop policy if exists "Users can manage own sows" on public.sows;
 drop policy if exists "Users can manage own breeding records" on public.breeding_records;
 drop policy if exists "Users can manage own care activities" on public.care_activities;
+drop policy if exists "Users can manage own calendar notes" on public.calendar_notes;
 
 create policy "Users can view own profile" on public.profiles for select using (auth.uid() = id);
 create policy "Users can insert own profile" on public.profiles for insert with check (auth.uid() = id);
@@ -218,3 +255,41 @@ create policy "Users can update own profile" on public.profiles for update using
 create policy "Users can manage own sows" on public.sows for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
 create policy "Users can manage own breeding records" on public.breeding_records for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
 create policy "Users can manage own care activities" on public.care_activities for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+create policy "Users can manage own calendar notes" on public.calendar_notes for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+
+-- Public storage bucket & RLS policies for sow photos and user profile avatars
+insert into storage.buckets (id, name, public)
+values ('sow-photos', 'sow-photos', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "Public read sow-photos" on storage.objects;
+create policy "Public read sow-photos"
+    on storage.objects for select
+    using (bucket_id = 'sow-photos');
+
+drop policy if exists "Authenticated users upload own folder in sow-photos" on storage.objects;
+create policy "Authenticated users upload own folder in sow-photos"
+    on storage.objects for insert
+    to authenticated
+    with check (
+        bucket_id = 'sow-photos'
+        and (storage.foldername(name))[1] = auth.uid()::text
+    );
+
+drop policy if exists "Authenticated users update own folder in sow-photos" on storage.objects;
+create policy "Authenticated users update own folder in sow-photos"
+    on storage.objects for update
+    to authenticated
+    using (
+        bucket_id = 'sow-photos'
+        and (storage.foldername(name))[1] = auth.uid()::text
+    );
+
+drop policy if exists "Authenticated users delete own folder in sow-photos" on storage.objects;
+create policy "Authenticated users delete own folder in sow-photos"
+    on storage.objects for delete
+    to authenticated
+    using (
+        bucket_id = 'sow-photos'
+        and (storage.foldername(name))[1] = auth.uid()::text
+    );

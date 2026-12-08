@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
 
+if (defined('SOWSURE_BOOTSTRAPPED')) {
+    return;
+}
+define('SOWSURE_BOOTSTRAPPED', true);
+
 // 1. Load application config and environment first
 $app = require dirname(__DIR__) . '/config/app.php';
 

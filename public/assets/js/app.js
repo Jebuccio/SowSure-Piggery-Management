@@ -8,7 +8,12 @@
       const icon = btn.querySelector("[data-theme-icon]");
       const label = btn.querySelector("[data-theme-label]");
       if (icon) icon.textContent = isDark ? "☀️" : "🌙";
-      if (label) label.textContent = isDark ? "Light mode" : "Dark mode";
+      if (label) {
+        const isCompact = btn.classList.contains("mobile-theme-pill");
+        label.textContent = isDark
+          ? (isCompact ? "Light" : "Light mode")
+          : (isCompact ? "Dark" : "Dark mode");
+      }
     });
   };
 
@@ -63,9 +68,11 @@
   };
   breedingInput?.addEventListener("change", updateFarrowing);
 
+  // Skip AJAX / custom-handled forms (such as SowSure AI chat)
   document.querySelectorAll("form").forEach((form) => {
-    form.addEventListener("submit", () => {
-      if (!form.checkValidity()) return;
+    if (form.hasAttribute("data-no-loading") || form.id === "aiComposerForm") return;
+    form.addEventListener("submit", (event) => {
+      if (event.defaultPrevented || !form.checkValidity()) return;
       const submit = form.querySelector('button[type="submit"]');
       if (submit) {
         submit.dataset.originalText = submit.textContent;
