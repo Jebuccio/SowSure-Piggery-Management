@@ -19,7 +19,7 @@ $navItems = [
 
 $renderNavIcon = static function (string $icon): string {
     if ($icon === 'sparkle') {
-        return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>';
+        return '<img src="' . e(url('/assets/img/logo.jpeg')) . '" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;display:block;flex-shrink:0;" aria-hidden="true">';
     }
     return function_exists('nav_icon') ? nav_icon($icon) : '';
 };

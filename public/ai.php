@@ -463,14 +463,21 @@ html[data-theme="dark"] .ai-workspace {
 .ai-msg-avatar {
     width: 36px;
     height: 36px;
-    border-radius: 11px;
-    background: linear-gradient(135deg, #214e34, #357a52);
-    color: #ffffff;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #142e1f;
+    border: 1.5px solid rgba(74, 222, 128, 0.45);
     display: grid;
     place-items: center;
-    font-weight: 800;
     flex-shrink: 0;
     margin-top: 0.15rem;
+    padding: 0;
+}
+.ai-msg-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 .ai-msg-body {
     max-width: 86%;
@@ -849,6 +856,7 @@ html:not([data-theme="dark"]) .ai-modal-dialog {
                     <span>☰ History</span>
                 </button>
                 <div class="ai-title-group">
+                    <span class="ai-msg-avatar" style="width:28px;height:28px;margin-top:0;"><img src="<?= e(url('/assets/img/logo.jpeg')) ?>" alt="SowSure AI"></span>
                     <strong style="font-size:1rem;">SowSure AI Copilot</strong>
                     <span class="ai-badge">● Live Herd · <?= e($farmName) ?></span>
                 </div>
@@ -925,6 +933,7 @@ html:not([data-theme="dark"]) .ai-modal-dialog {
 <script>
 (function () {
     const API_URL = <?= json_encode(url('/api/ai_assistant.php')) ?>;
+    const LOGO_URL = <?= json_encode(url('/assets/img/logo.jpeg')) ?>;
     const CSRF_TOKEN = <?= json_encode($csrfToken) ?>;
     const OWNER_NAME = <?= json_encode($ownerFirst) ?>;
     const STORAGE_KEY = 'sowsure_ai_threads_v2';
@@ -1033,6 +1042,10 @@ html:not([data-theme="dark"]) .ai-modal-dialog {
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
+    }
+
+    function botAvatarHtml() {
+        return `<div class="ai-msg-avatar" aria-hidden="true"><img src="${escapeHtml(LOGO_URL)}" alt="SowSure AI"></div>`;
     }
 
     function formatMarkdown(text) {
@@ -1177,7 +1190,7 @@ html:not([data-theme="dark"]) .ai-modal-dialog {
             const isUser = m.role === 'user';
             return `
                 <div class="ai-msg-row ${isUser ? 'is-user' : 'is-model'} ${m.important ? 'is-important' : ''}" id="msg_${idx}">
-                    ${isUser ? '' : '<div class="ai-msg-avatar" aria-hidden="true">S</div>'}
+                    ${isUser ? '' : botAvatarHtml()}
                     <div class="ai-msg-body">
                         <div class="ai-msg-bubble">
                             ${isUser ? escapeHtml(m.text) : formatMarkdown(m.text)}
@@ -1222,7 +1235,7 @@ html:not([data-theme="dark"]) .ai-modal-dialog {
         loader.className = 'ai-msg-row is-model';
         loader.id = 'aiThinkingRow';
         loader.innerHTML = `
-            <div class="ai-msg-avatar">S</div>
+            ${botAvatarHtml()}
             <div class="ai-msg-body">
                 <div class="ai-msg-bubble">
                     <div class="ai-typing-dots"><span></span><span></span><span></span></div>
@@ -1479,7 +1492,7 @@ html:not([data-theme="dark"]) .ai-modal-dialog {
     renderActiveChat();
     syncPlaceholderVisibility();
 
-   const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(window.location.search);
     const initialPrompt = params.get('q');
     if (initialPrompt && initialPrompt.trim() !== '') {
         window.history.replaceState({}, '', window.location.pathname);

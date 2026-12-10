@@ -205,7 +205,6 @@ $pageTitle = 'Dashboard';
 require dirname(__DIR__) . '/includes/header.php';
 ?>
 <style>
-/* --- Smooth Bidirectional Scroll Reveal (Fade In / Out on Scroll) --- */
 [data-reveal] {
     opacity: 0;
     transform: translateY(18px) scale(0.985);
@@ -227,7 +226,6 @@ require dirname(__DIR__) . '/includes/header.php';
     }
 }
 
-/* --- Compact SowSure AI Quick Launcher Card --- */
 .ai-launcher-card {
     position: relative;
     padding: 1.3rem 1.45rem;
@@ -284,7 +282,7 @@ html[data-theme="dark"] .ai-launcher-card:hover {
 .ai-launcher-title {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.45rem;
     font-size: 0.92rem;
     font-weight: 800;
     letter-spacing: 0.04em;
@@ -293,6 +291,14 @@ html[data-theme="dark"] .ai-launcher-card:hover {
 }
 html[data-theme="dark"] .ai-launcher-title {
     color: #eef6f1;
+}
+.ai-launcher-logo {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    border: 1px solid rgba(47, 122, 80, 0.35);
 }
 .ai-live-pill {
     display: inline-flex;
@@ -413,7 +419,6 @@ html[data-theme="dark"] .ai-chip-link:hover {
     background: #20362b;
 }
 
-/* --- Interactive Hover Polish for Dashboard Cards & Herd Grid --- */
 .stats-grid .stat-card,
 .dashboard-grid .dashboard-panel,
 .action-grid a {
@@ -502,12 +507,11 @@ html[data-theme="dark"] .herd-card-media {
     </div>
 </div>
 
-<!-- Compact SowSure AI Quick Launcher (Redirects straight to /ai.php) -->
 <section class="card ai-launcher-card" data-reveal style="--reveal-delay: 50ms;" aria-label="SowSure AI Quick Launcher">
     <div class="ai-launcher-top">
         <div class="ai-launcher-brand">
             <span class="ai-launcher-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>
+                <img src="<?= e(url('/assets/img/logo.jpeg')) ?>" alt="SowSure AI" class="ai-launcher-logo">
                 <span>SowSure AI Copilot</span>
             </span>
             <span class="ai-live-pill">
@@ -702,7 +706,6 @@ html[data-theme="dark"] .herd-card-media {
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Photo auto-submit handler
     document.querySelectorAll('.dash-auto-photo-input').forEach(function (input) {
         input.addEventListener('change', function () {
             if (!input.files || !input.files[0]) return;
@@ -716,7 +719,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // 2. Bidirectional Fade-In / Fade-Out Scroll Reveal
     const revealEls = document.querySelectorAll('[data-reveal]');
     if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver(function (entries) {
