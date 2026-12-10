@@ -4,15 +4,18 @@ declare(strict_types=1);
 $pageTitle = $pageTitle ?? 'SowSure';
 $bodyClass = $bodyClass ?? '';
 $profile = is_authenticated() ? current_profile() : [];
+$rawLang = (string) ($profile['preferred_language'] ?? 'en');
+$activeLang = in_array($rawLang, ['en', 'tl', 'ceb'], true) ? $rawLang : 'en';
 $flashMessages = pull_flash();
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="<?= e($activeLang) ?>" data-lang="<?= e($activeLang) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="SowSure sow breeding and care tracking system">
     <meta name="theme-color" content="#214e34">
+    <link rel="icon" type="image/jpeg" href="<?= e(url('/assets/img/logo.jpeg')) ?>">
     <title><?= e($pageTitle) ?> · SowSure</title>
     <script>
         (function () {
@@ -34,7 +37,9 @@ $flashMessages = pull_flash();
 <?php else: ?>
     <header class="public-header">
         <a class="brand" href="<?= e(url('/')) ?>" aria-label="SowSure home">
-            <span class="brand-mark" aria-hidden="true">S</span>
+            <span class="brand-mark" aria-hidden="true" style="overflow:hidden;padding:0;">
+                <img src="<?= e(url('/assets/img/logo.jpeg')) ?>" alt="SowSure" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;">
+            </span>
             <span><strong>SowSure</strong><small>Smart piggery management</small></span>
         </a>
         <nav aria-label="Account navigation">

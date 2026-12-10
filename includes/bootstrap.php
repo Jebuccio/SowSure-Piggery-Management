@@ -11,7 +11,16 @@ $app = require dirname(__DIR__) . '/config/app.php';
 
 require_once __DIR__ . '/session.php';
 start_secure_session($app);
+
+// Load English as base fallback, then merge Tagalog (tl) or Bisaya (ceb) if selected
+$activeLang = (string) ($_SESSION['profile']['preferred_language'] ?? 'en');
 $translations = require dirname(__DIR__) . '/lang/en.php';
+if (in_array($activeLang, ['tl', 'ceb'], true)) {
+    $langFile = dirname(__DIR__) . '/lang/' . $activeLang . '.php';
+    if (is_file($langFile)) {
+        $translations = array_merge($translations, require $langFile);
+    }
+}
 
 // 2. Load Supabase config *after* environment is initialized
 $supabaseConfig = require dirname(__DIR__) . '/config/supabase.php';
@@ -65,6 +74,18 @@ function format_date(?string $date, string $format = 'M j, Y'): string
     } catch (Throwable) {
         return '—';
     }
+}
+
+function brand_logo(int $size = 24): string
+{
+    return '<svg width="' . $size . '" height="' . $size . '" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+        . '<path d="M9.5 11.5L6.5 6.8C6.1 6.2 6.7 5.4 7.4 5.7L13 8.1C14.5 7.4 16.2 7 18 7C19.8 7 21.5 7.4 23 8.1L28.6 5.7C29.3 5.4 29.9 6.2 29.5 6.8L26.5 11.5C28.1 13.4 29 15.8 29 18.5C29 24.6 24.1 29 18 29C11.9 29 7 24.6 7 18.5C7 15.8 7.9 13.4 9.5 11.5Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'
+        . '<circle cx="13.5" cy="15.5" r="1.5" fill="currentColor"/>'
+        . '<circle cx="22.5" cy="15.5" r="1.5" fill="currentColor"/>'
+        . '<rect x="12" y="18.8" width="12" height="7.4" rx="3.7" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2"/>'
+        . '<circle cx="15.7" cy="22.5" r="1.2" fill="currentColor"/>'
+        . '<circle cx="20.3" cy="22.5" r="1.2" fill="currentColor"/>'
+        . '</svg>';
 }
 
 function nav_icon(string $name): string

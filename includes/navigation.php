@@ -1,14 +1,20 @@
 <?php
 declare(strict_types=1);
 
+$navProfile = current_profile();
+$avatarUrl = trim((string) ($navProfile['avatar_url'] ?? ''));
+$fullName = (string) ($navProfile['full_name'] ?? 'Your profile');
+$farmName = (string) ($navProfile['farm_name'] ?? '');
+$initial = strtoupper(mb_substr($fullName !== '' ? $fullName : 'U', 0, 1));
+
 $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $navItems = [
-    ['/dashboard.php', t('dashboard'), 'home'],
-    ['/ai.php', 'SowSure AI', 'sparkle'],
-    ['/sows/index.php', t('sows'), 'sow'],
-    ['/breeding/index.php', t('breeding'), 'breeding'],
-    ['/care/index.php', t('care'), 'care'],
-    ['/schedule/index.php', t('schedule'), 'calendar'],
+    ['/dashboard.php', t('dashboard') !== 'dashboard' ? t('dashboard') : 'Dashboard', 'Home', 'home'],
+    ['/ai.php', 'SowSure AI', 'AI', 'sparkle'],
+    ['/sows/index.php', t('sows') !== 'sows' ? t('sows') : 'Sows', 'Sows', 'sow'],
+    ['/breeding/index.php', t('breeding') !== 'breeding' ? t('breeding') : 'Breeding records', 'Breed', 'breeding'],
+    ['/care/index.php', t('care') !== 'care' ? t('care') : 'Care activities', 'Care', 'care'],
+    ['/schedule/index.php', t('schedule') !== 'schedule' ? t('schedule') : 'Gestation schedule', 'Schedule', 'calendar'],
 ];
 
 $renderNavIcon = static function (string $icon): string {
@@ -58,6 +64,54 @@ $renderNavIcon = static function (string $icon): string {
     font-weight: 600;
     cursor: pointer;
 }
+.avatar-photo-img,
+.brand-logo-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+
+/* Clean 6-column mobile bottom bar — prevents wrapping onto 2 rows */
+@media (max-width: 900px) {
+    .bottom-nav {
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        align-items: center;
+        gap: 0.1rem;
+        padding: 0.4rem 0.25rem calc(0.4rem + env(safe-area-inset-bottom, 0px)) !important;
+        height: auto !important;
+        overflow: hidden;
+    }
+    .bottom-nav a {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 0.2rem !important;
+        min-width: 0 !important;
+        padding: 0.32rem 0.1rem !important;
+        border-radius: 10px !important;
+        text-align: center !important;
+        line-height: 1.1 !important;
+    }
+    .bottom-nav a svg {
+        width: 19px !important;
+        height: 19px !important;
+        flex-shrink: 0;
+    }
+    .bottom-nav a span {
+        display: block;
+        width: 100%;
+        font-size: 0.66rem !important;
+        font-weight: 700 !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
 @media (max-width: 380px) {
     .mobile-theme-pill [data-theme-label] {
         display: none;
@@ -67,11 +121,13 @@ $renderNavIcon = static function (string $icon): string {
 
 <aside class="sidebar">
     <a class="brand brand-light" href="<?= e(url('/dashboard.php')) ?>">
-        <span class="brand-mark">S</span>
+        <span class="brand-mark" style="overflow:hidden;padding:0;">
+            <img src="<?= e(url('/assets/img/logo.jpeg')) ?>" alt="SowSure" class="brand-logo-img">
+        </span>
         <span><strong>SowSure</strong><small>Smart piggery management</small></span>
     </a>
     <nav class="primary-nav" aria-label="Main navigation">
-        <?php foreach ($navItems as [$href, $label, $icon]): ?>
+        <?php foreach ($navItems as [$href, $label, $shortLabel, $icon]): ?>
             <?php $active = ($href === '/dashboard.php' || $href === '/ai.php') ? $currentPath === $href : str_starts_with($currentPath, dirname($href)); ?>
             <a href="<?= e(url($href)) ?>" class="<?= $active ? 'active' : '' ?>">
                 <?= $renderNavIcon($icon) ?><span><?= e($label) ?></span>
@@ -83,9 +139,15 @@ $renderNavIcon = static function (string $icon): string {
             <span data-theme-icon aria-hidden="true">🌙</span>
             <span data-theme-label>Dark mode</span>
         </button>
-        <a href="<?= e(url('/profile.php')) ?>">
-            <span class="avatar"><?= e(strtoupper(mb_substr($profile['full_name'] ?? 'U', 0, 1))) ?></span>
-            <span><strong><?= e($profile['full_name'] ?? 'Your profile') ?></strong><small><?= e($profile['farm_name'] ?? '') ?></small></span>
+        <a href="<?= e(url('/profile.php')) ?>" data-sidebar-profile-link>
+            <span class="avatar" style="overflow:hidden;padding:0;">
+                <?php if ($avatarUrl !== ''): ?>
+                    <img src="<?= e($avatarUrl) ?>" alt="<?= e($fullName) ?>" class="avatar-photo-img">
+                <?php else: ?>
+                    <?= e($initial) ?>
+                <?php endif; ?>
+            </span>
+            <span><strong><?= e($fullName) ?></strong><small><?= e($farmName) ?></small></span>
         </a>
         <form method="post" action="<?= e(url('/logout.php')) ?>">
             <?= csrf_field() ?>
@@ -96,15 +158,21 @@ $renderNavIcon = static function (string $icon): string {
 
 <header class="mobile-header">
     <a class="brand" href="<?= e(url('/dashboard.php')) ?>">
-        <span class="brand-mark">S</span><strong>SowSure</strong>
+        <span class="brand-mark" style="overflow:hidden;padding:0;">
+            <img src="<?= e(url('/assets/img/logo.jpeg')) ?>" alt="SowSure" class="brand-logo-img">
+        </span><strong>SowSure</strong>
     </a>
     <div style="display:flex;align-items:center;gap:0.5rem;">
         <button type="button" class="mobile-theme-pill" data-theme-toggle aria-label="Toggle dark or light mode">
             <span data-theme-icon aria-hidden="true">🌙</span>
             <span data-theme-label>Dark</span>
         </button>
-        <a class="avatar" href="<?= e(url('/profile.php')) ?>" aria-label="Open profile">
-            <?= e(strtoupper(mb_substr($profile['full_name'] ?? 'U', 0, 1))) ?>
+        <a class="avatar" href="<?= e(url('/profile.php')) ?>" aria-label="Open profile" style="overflow:hidden;padding:0;">
+            <?php if ($avatarUrl !== ''): ?>
+                <img src="<?= e($avatarUrl) ?>" alt="<?= e($fullName) ?>" class="avatar-photo-img">
+            <?php else: ?>
+                <?= e($initial) ?>
+            <?php endif; ?>
         </a>
         <form method="post" action="<?= e(url('/logout.php')) ?>" style="margin:0;">
             <?= csrf_field() ?>
@@ -125,10 +193,10 @@ $renderNavIcon = static function (string $icon): string {
 </header>
 
 <nav class="bottom-nav" aria-label="Mobile navigation">
-    <?php foreach ($navItems as [$href, $label, $icon]): ?>
+    <?php foreach ($navItems as [$href, $label, $shortLabel, $icon]): ?>
         <?php $active = ($href === '/dashboard.php' || $href === '/ai.php') ? $currentPath === $href : str_starts_with($currentPath, dirname($href)); ?>
-        <a href="<?= e(url($href)) ?>" class="<?= $active ? 'active' : '' ?>">
-            <?= $renderNavIcon($icon) ?><span><?= e($label) ?></span>
+        <a href="<?= e(url($href)) ?>" class="<?= $active ? 'active' : '' ?>" title="<?= e($label) ?>">
+            <?= $renderNavIcon($icon) ?><span><?= e($shortLabel) ?></span>
         </a>
     <?php endforeach; ?>
 </nav>
