@@ -12,7 +12,7 @@ $careRows = [];
 
 $userId = auth_user_id();
 $token = access_token();
-$herdView = ($_GET['view'] ?? 'active') === 'archived' ? 'archived' : 'active';
+$herdView = ($_GET['view'] ?? 'active') === 'active' ? 'active' : 'archived';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
@@ -226,10 +226,43 @@ require dirname(__DIR__) . '/includes/header.php';
     }
 }
 
+/* --- Responsive Header & Button Safety --- */
+.dashboard-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+}
+.dashboard-heading h1 {
+    font-size: clamp(1.5rem, 4.2vw, 2.05rem);
+    line-height: 1.18;
+    margin: 0.2rem 0 0.35rem;
+}
+.dashboard-heading p {
+    font-size: 0.96rem;
+    line-height: 1.45;
+    opacity: 0.86;
+    margin: 0;
+}
+.dashboard-heading .button-row {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+.dashboard-heading .button-row .button {
+    min-height: 44px;
+    padding: 0.55rem 1rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+/* --- AI Launcher Card --- */
 .ai-launcher-card {
     position: relative;
-    padding: 1.3rem 1.45rem;
-    margin-bottom: 1.5rem;
+    padding: 1.15rem 1.25rem;
+    margin-bottom: 1.35rem;
     border-radius: 18px;
     border: 1px solid var(--line);
     background: linear-gradient(145deg, var(--paper) 0%, var(--cream) 100%);
@@ -269,25 +302,27 @@ html[data-theme="dark"] .ai-launcher-card:hover {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0.65rem;
     flex-wrap: wrap;
-    margin-bottom: 0.9rem;
+    margin-bottom: 0.8rem;
 }
 .ai-launcher-brand {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.5rem;
     flex-wrap: wrap;
+    min-width: 0;
 }
 .ai-launcher-title {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    font-size: 0.92rem;
+    font-size: 0.88rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--forest-900);
+    white-space: nowrap;
 }
 html[data-theme="dark"] .ai-launcher-title {
     color: #eef6f1;
@@ -298,16 +333,18 @@ html[data-theme="dark"] .ai-launcher-title {
     border-radius: 50%;
     object-fit: cover;
     display: block;
+    flex-shrink: 0;
     border: 1px solid rgba(47, 122, 80, 0.35);
 }
 .ai-live-pill {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    padding: 0.2rem 0.65rem;
+    padding: 0.2rem 0.6rem;
     border-radius: 999px;
-    font-size: 0.74rem;
+    font-size: 0.73rem;
     font-weight: 700;
+    white-space: nowrap;
     background: rgba(34, 197, 94, 0.14);
     color: #166534;
 }
@@ -331,8 +368,8 @@ html[data-theme="dark"] .ai-live-pill {
 .ai-launcher-form {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.38rem 0.42rem 0.38rem 0.95rem;
+    gap: 0.5rem;
+    padding: 0.34rem 0.38rem 0.34rem 0.85rem;
     border-radius: 14px;
     border: 1.5px solid var(--line);
     background: var(--paper);
@@ -358,24 +395,25 @@ html[data-theme="dark"] .ai-launcher-form:focus-within {
     box-shadow: none !important;
     outline: none !important;
     min-height: 40px;
-    padding: 0.35rem 0 !important;
+    padding: 0.3rem 0 !important;
     font-size: 0.94rem;
     color: var(--ink);
 }
 .ai-launcher-submit {
     min-height: 40px;
-    padding: 0 1.1rem;
+    padding: 0 0.95rem;
     border-radius: 11px;
     border: 0;
     background: linear-gradient(135deg, #214e34, #2e6b48);
     color: #ffffff;
     font-weight: 700;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
+    gap: 0.38rem;
     cursor: pointer;
     white-space: nowrap;
+    flex-shrink: 0;
     transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 .ai-launcher-submit:hover {
@@ -388,20 +426,21 @@ html[data-theme="dark"] .ai-launcher-form:focus-within {
     align-items: center;
     gap: 0.45rem;
     flex-wrap: wrap;
-    margin-top: 0.8rem;
+    margin-top: 0.75rem;
 }
 .ai-chip-link {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    padding: 0.34rem 0.78rem;
+    padding: 0.36rem 0.76rem;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--paper);
     color: var(--ink);
-    font-size: 0.79rem;
+    font-size: 0.8rem;
     font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
     transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
 }
 .ai-chip-link:hover {
@@ -419,9 +458,11 @@ html[data-theme="dark"] .ai-chip-link:hover {
     background: #20362b;
 }
 
+/* --- Stats & Quick Actions Responsiveness --- */
 .stats-grid .stat-card,
 .dashboard-grid .dashboard-panel,
 .action-grid a {
+    min-width: 0;
     transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
 }
 .stats-grid .stat-card:hover,
@@ -429,12 +470,44 @@ html[data-theme="dark"] .ai-chip-link:hover {
     transform: translateY(-3px);
     box-shadow: 0 12px 26px rgba(18, 50, 34, 0.1);
 }
+.stat-card small {
+    font-size: 0.82rem;
+    line-height: 1.25;
+}
+.stat-card strong {
+    font-size: 1.65rem;
+    line-height: 1.15;
+}
+.stat-card span {
+    font-size: 0.8rem;
+    line-height: 1.3;
+}
 
+.quick-actions {
+    margin-bottom: 1.4rem;
+}
+.action-grid a {
+    min-height: 58px;
+    padding: 0.85rem 1rem;
+}
+.action-grid a strong {
+    display: block;
+    font-size: 0.94rem;
+    line-height: 1.25;
+}
+.action-grid a small {
+    display: block;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    opacity: 0.8;
+}
+
+/* --- Herd Directory Cards --- */
 .herd-card-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 1.15rem;
-    margin-top: 1.1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
+    gap: 1.05rem;
+    margin-top: 1.05rem;
 }
 .herd-card {
     padding: 0;
@@ -443,6 +516,7 @@ html[data-theme="dark"] .ai-chip-link:hover {
     flex-direction: column;
     border: 1px solid var(--line);
     border-radius: 16px;
+    min-width: 0;
     transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, border-color 0.26s ease;
 }
 .herd-card:hover {
@@ -453,7 +527,7 @@ html[data-theme="dark"] .ai-chip-link:hover {
 .herd-card-media {
     position: relative;
     width: 100%;
-    height: 185px;
+    height: 180px;
     background: linear-gradient(135deg, #e7e2d5 0%, #d4ccb9 100%);
     display: flex;
     align-items: center;
@@ -475,10 +549,10 @@ html[data-theme="dark"] .herd-card-media {
 }
 .herd-photo-btn {
     cursor: pointer;
-    padding: 0.38rem 0.78rem;
+    padding: 0.38rem 0.75rem;
     font-size: 0.79rem;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.94);
     color: #14221b;
     backdrop-filter: blur(6px);
     border: 1px solid rgba(0, 0, 0, 0.14);
@@ -486,12 +560,86 @@ html[data-theme="dark"] .herd-card-media {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    font-weight: 600;
+    font-weight: 700;
+    white-space: nowrap;
     transition: transform 0.15s ease, background-color 0.15s ease;
 }
 .herd-photo-btn:hover {
     transform: translateY(-1px);
     background: #ffffff;
+}
+.herd-card-footer {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--line);
+    padding-top: 0.8rem;
+}
+.herd-card-footer .button {
+    min-height: 40px;
+    white-space: nowrap;
+}
+
+/* --- Mobile Breakpoint (Phones <= 768px & Narrow 360px) --- */
+@media (max-width: 768px) {
+    .dashboard-heading .button-row {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+    .dashboard-heading .button-row .button {
+        width: 100%;
+        padding: 0.5rem 0.65rem;
+        font-size: 0.88rem;
+    }
+    .ai-launcher-card {
+        padding: 1rem;
+    }
+    .ai-launcher-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 0.25rem;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .ai-launcher-chips::-webkit-scrollbar {
+        display: none;
+    }
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.65rem !important;
+    }
+    .stats-grid .stat-card {
+        padding: 0.85rem !important;
+    }
+    .action-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.65rem !important;
+    }
+    .action-grid a {
+        padding: 0.75rem 0.8rem;
+    }
+    .herd-filter-tabs {
+        width: 100%;
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+    }
+    .herd-filter-tabs .button {
+        width: 100%;
+        justify-content: center;
+        padding: 0.45rem 0.6rem;
+        font-size: 0.84rem;
+    }
+}
+
+@media (max-width: 380px) {
+    .stats-grid .stat-icon {
+        display: none;
+    }
+    .action-grid a small {
+        display: none;
+    }
 }
 </style>
 
@@ -502,58 +650,10 @@ html[data-theme="dark"] .herd-card-media {
         <p><?= e($profile['farm_name'] ?? 'Your farm') ?> · Here is what needs your attention.</p>
     </div>
     <div class="button-row">
-        <a class="button button-secondary" href="<?= e(url('/sows/create.php')) ?>">Add sow</a>
-        <a class="button" href="<?= e(url('/care/create.php')) ?>">Schedule care</a>
+        <a class="button button-secondary" href="<?= e(url('/sows/create.php')) ?>">+ Add sow</a>
+        <a class="button" href="<?= e(url('/care/create.php')) ?>">+ Schedule care</a>
     </div>
 </div>
-
-<section class="card ai-launcher-card" data-reveal style="--reveal-delay: 50ms;" aria-label="SowSure AI Quick Launcher">
-    <div class="ai-launcher-top">
-        <div class="ai-launcher-brand">
-            <span class="ai-launcher-title">
-                <img src="<?= e(url('/assets/img/logo.jpeg')) ?>" alt="SowSure AI" class="ai-launcher-logo">
-                <span>SowSure AI Copilot</span>
-            </span>
-            <span class="ai-live-pill">
-                <span class="ai-live-dot" aria-hidden="true"></span>
-                <span>Live Herd Connected</span>
-            </span>
-        </div>
-        <a href="<?= e(url('/ai.php')) ?>" class="button button-secondary" style="min-height: 36px; padding: 0.35rem 0.85rem; font-size: 0.82rem; border-radius: 10px;">
-            Open Full Workspace →
-        </a>
-    </div>
-
-    <form action="<?= e(url('/ai.php')) ?>" method="get" data-no-loading="true" class="ai-launcher-form">
-        <input
-            type="text"
-            name="q"
-            required
-            placeholder="Ask SowSure AI anything in English, Tagalog, or Bisaya..."
-            aria-label="Ask SowSure AI"
-            autocomplete="off"
-        >
-        <button type="submit" class="ai-launcher-submit">
-            <span>Ask AI</span>
-            <span aria-hidden="true">➤</span>
-        </button>
-    </form>
-
-    <div class="ai-launcher-chips">
-        <a href="<?= e(url('/ai.php')) ?>?q=<?= urlencode('Give me a daily farm briefing for my active sows and upcoming farrowing dates.') ?>" class="ai-chip-link">
-            ✨ Daily farm briefing
-        </a>
-        <a href="<?= e(url('/ai.php')) ?>?q=<?= urlencode('What is the 114-day farrowing preparation checklist for my pregnant sow?') ?>" class="ai-chip-link">
-            📅 114-day farrowing prep
-        </a>
-        <a href="<?= e(url('/ai.php')) ?>?q=<?= urlencode('Ano ang tamang isolation at unang pag-aalaga kapag may lagnat o matamlay ang inahin?') ?>" class="ai-chip-link">
-            🩺 Isolated sow checklist
-        </a>
-        <a href="<?= e(url('/ai.php')) ?>?q=<?= urlencode('Give me a practical gestation feeding and vaccination schedule for sows.') ?>" class="ai-chip-link">
-            🌾 Gestation care routine
-        </a>
-    </div>
-</section>
 
 <?php if ($dataError): ?><div class="form-alert" role="alert" style="margin-bottom:1rem;"><?= e($dataError) ?></div><?php endif; ?>
 
@@ -576,11 +676,75 @@ html[data-theme="dark"] .herd-card-media {
     </article>
 </section>
 
+<section class="quick-actions" data-reveal style="--reveal-delay: 40ms;">
+    <div class="section-heading"><div><span class="eyebrow">Shortcuts</span><h2>Quick actions</h2></div></div>
+    <div class="action-grid">
+        <a href="<?= e(url('/sows/create.php')) ?>"><?= nav_icon('sow') ?><span><strong>Add a sow</strong><small>Create a herd record</small></span></a>
+        <a href="<?= e(url('/breeding/create.php')) ?>"><?= nav_icon('breeding') ?><span><strong>Record breeding</strong><small>Calculate farrowing</small></span></a>
+        <a href="<?= e(url('/care/create.php')) ?>"><?= nav_icon('care') ?><span><strong>Schedule care</strong><small>Plan the next activity</small></span></a>
+        <a href="<?= e(url('/schedule/index.php')) ?>"><?= nav_icon('calendar') ?><span><strong>Open schedule</strong><small>Review gestation dates</small></span></a>
+    </div>
+</section>
+
+<section class="card ai-launcher-card" data-reveal style="--reveal-delay: 60ms;" aria-label="SowSure AI Quick Launcher">
+    <div class="ai-launcher-top">
+        <div class="ai-launcher-brand">
+            <span class="ai-launcher-title">
+                <img src="<?= e(url('/assets/img/logo.jpeg')) ?>" alt="SowSure AI" class="ai-launcher-logo">
+                <span>SowSure AI Copilot</span>
+            </span>
+            <span class="ai-live-pill">
+                <span class="ai-live-dot" aria-hidden="true"></span>
+                <span>Live Herd Connected</span>
+            </span>
+        </div>
+        <a href="<?= e(url('/ai.php')) ?>" class="button button-secondary" style="min-height: 36px; padding: 0.35rem 0.8rem; font-size: 0.82rem; border-radius: 10px; white-space: nowrap;">
+            Open Full Workspace →
+        </a>
+    </div>
+
+    <form action="<?= e(url('/ai.php')) ?>" method="get" data-no-loading="true" class="ai-launcher-form">
+        <input
+            type="text"
+            name="q"
+            required
+            placeholder="Ask SowSure AI anything in English, Tagalog, or Bisaya..."
+            aria-label="Ask SowSure AI"
+            autocomplete="off"
+        >
+        <button type="submit" class="ai-launcher-submit">
+            <span>Ask AI ➤</span>
+        </button>
+    </form>
+
+    <div class="ai-launcher-chips">
+        <a href="<?= e(url('/ai.php')) ?>?q=<?= urlencode('Give me a daily farm briefing for my active sows and upcoming farrowing dates.') ?>" class="ai-chip-link">
+            ✨ Daily farm briefing
+        </a>
+        <a href="<?= e(url('/ai.php')) ?>?q=<?= urlencode('What is the 114-day farrowing preparation checklist for my pregnant sow?') ?>" class="ai-chip-link">
+            📅 114-day farrowing prep
+        </a>
+        <a href="<?= e(url('/ai.php')) ?>?q=<?= urlencode('Ano ang tamang isolation at unang pag-aalaga kapag may lagnat o matamlay ang inahin?') ?>" class="ai-chip-link">
+            🩺 Isolated sow checklist
+        </a>
+        <a href="<?= e(url('/ai.php')) ?>?q=<?= urlencode('Give me a practical gestation feeding and vaccination schedule for sows.') ?>" class="ai-chip-link">
+            🌾 Gestation care routine
+        </a>
+    </div>
+</section>
+
+<?php if ($overdueCare): ?>
+<section class="overdue-panel card" data-reveal>
+    <div><span class="alert-mark">!</span><div><span class="eyebrow">Action needed</span><h2><?= count($overdueCare) ?> overdue <?= count($overdueCare) === 1 ? 'activity' : 'activities' ?></h2><p>Review incomplete care and mark finished work as complete.</p></div></div>
+    <a class="button button-warm" href="<?= e(url('/care/index.php?view=overdue')) ?>">View care</a>
+</section>
+<?php endif; ?>
+
 <section class="dashboard-grid">
     <article class="card dashboard-panel" data-reveal style="--reveal-delay: 40ms;">
         <div class="section-heading"><div><span class="eyebrow">Gestation</span><h2>Upcoming farrowing</h2></div><a href="<?= e(url('/schedule/index.php')) ?>">View schedule</a></div>
         <?php if (!$upcomingFarrowing): ?>
-            <div class="mini-empty"><p>No upcoming farrowing dates.</p><a href="<?= e(url('/breeding/create.php')) ?>">Add a breeding record</a></div>
+            <div class="mini-empty"><p>No upcoming farrowing dates.</p><a href="<?= e(url('/breeding/create.php')) ?>">Record breeding</a></div>
         <?php else: ?>
             <div class="dashboard-list">
             <?php foreach ($upcomingFarrowing as $record): $sow = $record['sows'] ?? []; $days = (int) (new DateTimeImmutable($today))->diff(new DateTimeImmutable($record['expected_farrowing_date']))->format('%a'); ?>
@@ -609,20 +773,13 @@ html[data-theme="dark"] .herd-card-media {
     </article>
 </section>
 
-<?php if ($overdueCare): ?>
-<section class="overdue-panel card" data-reveal>
-    <div><span class="alert-mark">!</span><div><span class="eyebrow">Action needed</span><h2><?= count($overdueCare) ?> overdue <?= count($overdueCare) === 1 ? 'activity' : 'activities' ?></h2><p>Review incomplete care and mark finished work as complete.</p></div></div>
-    <a class="button button-warm" href="<?= e(url('/care/index.php?view=overdue')) ?>">Review overdue care</a>
-</section>
-<?php endif; ?>
-
 <section class="card dashboard-panel" style="margin-top:1.5rem;" data-reveal aria-label="Herd overview">
     <div class="section-heading" style="flex-wrap:wrap;gap:0.75rem;">
         <div>
             <span class="eyebrow">Herd Directory</span>
-            <h2><?= $herdView === 'archived' ? 'Archived sows (' . count($archivedSows) . ')' : 'Active sows (' . count($sows) . ')' ?></h2>
+            <h2><?= $herdView === 'archived' ? 'Archived (' . count($archivedSows) . ')' : 'Active (' . count($sows) . ')' ?></h2>
         </div>
-        <div class="button-row">
+        <div class="button-row herd-filter-tabs">
             <a class="button <?= $herdView === 'active' ? '' : 'button-secondary' ?>" href="<?= e(url('/dashboard.php?view=active')) ?>">Active (<?= count($sows) ?>)</a>
             <a class="button <?= $herdView === 'archived' ? '' : 'button-secondary' ?>" href="<?= e(url('/dashboard.php?view=archived')) ?>">Archived (<?= count($archivedSows) ?>)</a>
         </div>
@@ -631,7 +788,7 @@ html[data-theme="dark"] .herd-card-media {
     <?php if (!$displayedSows): ?>
         <div class="mini-empty">
             <p><?= $herdView === 'archived' ? 'No archived sows in history.' : 'No active sows registered yet.' ?></p>
-            <?php if ($herdView === 'active'): ?><a href="<?= e(url('/sows/create.php')) ?>">Add your first sow</a><?php endif; ?>
+            <?php if ($herdView === 'active'): ?><a href="<?= e(url('/sows/create.php')) ?>">Add a sow</a><?php endif; ?>
         </div>
     <?php else: ?>
         <div class="herd-card-grid">
@@ -660,22 +817,22 @@ html[data-theme="dark"] .herd-card-media {
                         </form>
                     </div>
 
-                    <div style="padding:1.15rem 1.25rem;display:flex;flex-direction:column;gap:0.85rem;">
+                    <div style="padding:1.1rem 1.15rem;display:flex;flex-direction:column;gap:0.8rem;">
                         <div>
-                            <strong style="display:block;font-size:1.1rem;margin-bottom:0.15rem;"><?= e($sow['name'] ?? 'Unnamed Sow') ?></strong>
-                            <small style="display:block;opacity:0.75;font-size:0.85rem;">Tag <?= e($sow['tag_number'] ?? '—') ?></small>
+                            <strong style="display:block;font-size:1.08rem;margin-bottom:0.15rem;"><?= e($sow['name'] ?? 'Unnamed Sow') ?></strong>
+                            <small style="display:block;opacity:0.78;font-size:0.86rem;">Tag <?= e($sow['tag_number'] ?? '—') ?></small>
                         </div>
 
-                        <div style="display:flex;gap:0.5rem;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:0.8rem;">
-                            <a class="button button-secondary" style="padding:0.4rem 0.8rem;font-size:0.82rem;" href="<?= e(url('/sows/view.php?id=' . rawurlencode($sid))) ?>">View details</a>
+                        <div class="herd-card-footer">
+                            <a class="button button-secondary" style="flex:1;padding:0.42rem 0.75rem;font-size:0.84rem;" href="<?= e(url('/sows/view.php?id=' . rawurlencode($sid))) ?>">View details</a>
 
-                            <div style="display:flex;gap:0.4rem;align-items:center;">
+                            <div style="display:flex;gap:0.4rem;align-items:center;flex-shrink:0;">
                                 <?php if ($herdView === 'archived'): ?>
                                     <form method="post" style="margin:0;">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="action" value="restore_sow">
                                         <input type="hidden" name="sow_id" value="<?= e($sid) ?>">
-                                        <button type="submit" class="button button-secondary" style="padding:0.4rem 0.75rem;font-size:0.82rem;">Restore</button>
+                                        <button type="submit" class="button button-secondary" style="padding:0.42rem 0.75rem;font-size:0.84rem;">Restore</button>
                                     </form>
                                 <?php endif; ?>
 
@@ -683,7 +840,7 @@ html[data-theme="dark"] .herd-card-media {
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="delete_sow">
                                     <input type="hidden" name="sow_id" value="<?= e($sid) ?>">
-                                    <button type="submit" class="button button-danger" style="padding:0.4rem 0.75rem;font-size:0.82rem;">Delete permanently</button>
+                                    <button type="submit" class="button button-danger" title="Delete permanently" aria-label="Delete permanently" style="min-width:40px;padding:0.42rem 0.65rem;font-size:0.9rem;">🗑</button>
                                 </form>
                             </div>
                         </div>
@@ -692,16 +849,6 @@ html[data-theme="dark"] .herd-card-media {
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
-</section>
-
-<section class="quick-actions" data-reveal>
-    <div class="section-heading"><div><span class="eyebrow">Shortcuts</span><h2>Quick actions</h2></div></div>
-    <div class="action-grid">
-        <a href="<?= e(url('/sows/create.php')) ?>"><?= nav_icon('sow') ?><span><strong>Add a sow</strong><small>Create a herd record</small></span></a>
-        <a href="<?= e(url('/breeding/create.php')) ?>"><?= nav_icon('breeding') ?><span><strong>Record breeding</strong><small>Calculate farrowing</small></span></a>
-        <a href="<?= e(url('/care/create.php')) ?>"><?= nav_icon('care') ?><span><strong>Schedule care</strong><small>Plan the next activity</small></span></a>
-        <a href="<?= e(url('/schedule/index.php')) ?>"><?= nav_icon('calendar') ?><span><strong>Open schedule</strong><small>Review gestation dates</small></span></a>
-    </div>
 </section>
 
 <script>

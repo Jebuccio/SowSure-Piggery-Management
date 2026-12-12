@@ -4,318 +4,302 @@
 
     const dict = {
         tl: {
-            // Navigation & Common
             'Smart piggery management': 'Matalinong pamamahala ng babuyan',
-            'Dashboard': 'Dashboard',
+            'Dashboard': 'Home',
             'Sows': 'Mga Inahin',
-            'Breeding records': 'Talaan ng Pagpapalahi',
-            'Care activities': 'Mga Gawain sa Pag-aalaga',
-            'Gestation schedule': 'Iskedyul ng Pagbubuntis',
-            'Sign out': 'Mag-sign out',
-            '← Back to dashboard': '← Bumalik sa dashboard',
-            'Save profile changes': 'I-save ang pagbabago',
-            'Dark mode': 'Dark mode',
-            'Light mode': 'Light mode',
-            'SowSure supports farm record-keeping and does not replace veterinary advice.': 'Sinusuportahan ng SowSure ang pagtatala sa bukid at hindi pinapalitan ang payo ng beterinaryo.',
+            'Breeding records': 'Pagpapalahi',
+            'Care activities': 'Pag-aalaga',
+            'Gestation schedule': 'Iskedyul',
+            'Sign out': 'Labas',
+            '← Back to dashboard': '← Bumalik',
+            'Save profile changes': 'I-save',
+            'Dark mode': 'Madilim',
+            'Light mode': 'Maliwanag',
+            'SowSure supports farm record-keeping and does not replace veterinary advice.': 'Gabay lang sa talaan ng bukid; hindi pamalit sa payo ng beterinaryo.',
 
-            // Profile Page
             'Account & Farm': 'Account at Bukid',
-            'Profile settings': 'Mga setting ng profile',
-            'Manage your farm identity, profile photo, and language preference.': 'Pamahalaan ang pagkakakilanlan ng iyong bukid, larawan sa profile, at wika.',
-            'Editable Details': 'Maaaring Baguhin',
-            'Farm & account profile': 'Profile ng bukid at account',
+            'Profile settings': 'Profile',
+            'Manage your farm identity, profile photo, and language preference.': 'Ayusin ang bukid, larawan, at wika.',
+            'Editable Details': 'Impormasyon',
+            'Farm & account profile': 'Profile ng Bukid',
             'Full name': 'Buong pangalan',
             'Farm name': 'Pangalan ng bukid',
             'Username': 'Username',
-            'Phone number': 'Numero ng telepono',
+            'Phone number': 'Telepono',
             'Language': 'Wika',
             'Active Sows': 'Aktibong Inahin',
             'Handle': 'Username',
-            'Account email': 'Email ng account',
-            'Member since': 'Miyembro mula noong',
-            'Timezone': 'Oras (Timezone)',
-            'Change & resize photo': 'Palitan at i-resize ang larawan',
-            'Upload & resize photo': 'Mag-upload at i-resize ng larawan',
-            'Resize & crop profile photo': 'I-resize at i-crop ang larawan sa profile',
-            'Drag to reposition and use the slider to zoom.': 'I-drag upang ayusin ang posisyon at gamitin ang slider upang mag-zoom.',
+            'Account email': 'Email',
+            'Member since': 'Miyembro mula',
+            'Timezone': 'Timezone',
+            'Change & resize photo': 'Palitan ang photo',
+            'Upload & resize photo': 'Mag-upload ng photo',
+            'Resize & crop profile photo': 'I-crop ang photo',
+            'Drag to reposition and use the slider to zoom.': 'I-drag at i-zoom ang larawan.',
             'Zoom': 'Zoom',
-            'Cancel': 'Kanselahin',
-            'Apply & upload (400×400)': 'Ilapat at i-upload (400×400)',
-            'You can use this username to sign in.': 'Maaari mong gamitin ang username na ito sa pag-sign in.',
-            'Optional contact number linked to your account.': 'Opsyonal na numero ng telepono na nakakonekta sa iyong account.',
-            'Choose English, Tagalog, or Bisaya for your workspace interface and SowSure AI.': 'Pumili ng English, Tagalog, o Bisaya para sa iyong workspace at SowSure AI.',
-            'Email address and password credentials are secured through Supabase Auth.': 'Ang email address at password ay protektado ng Supabase Auth.',
+            'Cancel': 'Kansela',
+            'Apply & upload (400×400)': 'I-save (400×400)',
+            'You can use this username to sign in.': 'Pwedeng gamitin sa pag-sign in.',
+            'Optional contact number linked to your account.': 'Opsyonal na numero.',
+            'Choose English, Tagalog, or Bisaya for your workspace interface and SowSure AI.': 'Piliin ang wika para sa app at AI.',
+            'Email address and password credentials are secured through Supabase Auth.': 'Protektado ng Supabase Auth.',
 
-            // Dashboard
-            'SOWSURE AI COPILOT': 'SOWSURE AI COPILOT',
-            'Live Herd Connected': 'Nakakonekta ang Kawan',
-            'Open Full Workspace →': 'Buksan ang Buong Workspace →',
-            'Ask SowSure AI anything in English, Tagalog, or Bisaya...': 'Magtanong sa SowSure AI sa English, Tagalog, o Bisaya...',
-            'Ask AI ➤': 'Magtanong ➤',
-            'Daily farm briefing': 'Araw-araw na ulat ng bukid',
-            '114-day farrowing prep': '114-araw na paghahanda sa panganganak',
-            'Isolated sow checklist': 'Checklist ng nakahiwalay na inahin',
-            'Gestation care routine': 'Gawain sa pag-aalaga ng buntis',
+            'SOWSURE AI COPILOT': 'AI COPILOT',
+            'Live Herd Connected': 'Konektado',
+            'Open Full Workspace →': 'Buksan ang AI →',
+            'Ask SowSure AI anything in English, Tagalog, or Bisaya...': 'Magtanong sa English, Tagalog, o Bisaya...',
+            'Ask AI ➤': 'Itanong ➤',
+            'Daily farm briefing': 'Ulat ngayon',
+            '114-day farrowing prep': '114-araw na prep',
+            'Isolated sow checklist': 'Hiwalay na inahin',
+            'Gestation care routine': 'Alaga sa buntis',
             'ACTIVE SOWS': 'AKTIBONG INAHIN',
             'Active sows': 'Aktibong inahin',
-            'Current herd records': 'Kasalukuyang talaan ng kawan',
-            'UPCOMING FARROWING': 'PAPARATING NA PANGANGANAK',
-            'Upcoming farrowing': 'Paparating na panganganak',
-            'Latest relevant records': 'Pinakabagong talaan',
-            'UPCOMING CARE': 'PAPARATING NA PAG-AALAGA',
-            'Incomplete activities': 'Hindi pa tapos na gawain',
-            'OVERDUE CARE': 'LAMPAS NA PAG-AALAGA',
-            'Nothing overdue': 'Walang lampas sa oras',
+            'Current herd records': 'Kasalukuyang kawan',
+            'UPCOMING FARROWING': 'MANGANGANAK',
+            'Upcoming farrowing': 'Manganganak',
+            'Latest relevant records': 'Pinakabagong tala',
+            'UPCOMING CARE': 'PAPARATING NA ALAGA',
+            'Incomplete activities': 'Hindi pa tapos',
+            'OVERDUE CARE': 'LAMPAS NA ALAGA',
+            'Nothing overdue': 'Walang lampas',
             'GESTATION': 'PAGBUBUNTIS',
-            'View schedule': 'Tingnan ang iskedyul',
-            'CARE AGENDA': 'AGENDA SA PAG-AALAGA',
-            'Coming up': 'Mga paparating',
-            'View care': 'Tingnan ang pag-aalaga',
-            'No upcoming care scheduled.': 'Walang naka-iskedyul na pag-aalaga.',
-            'Schedule an activity': 'Mag-iskedyul ng gawain',
-            'Add sow': 'Magdagdag ng inahin',
-            '+ Add sow': '+ Magdagdag ng inahin',
-            'Schedule care': 'Mag-iskedyul ng pag-aalaga',
-            '+ Schedule care': '+ Mag-iskedyul ng pag-aalaga',
+            'View schedule': 'Iskedyul',
+            'CARE AGENDA': 'GAWAIN SA ALAGA',
+            'Coming up': 'Paparating',
+            'View care': 'Tingnan',
+            'No upcoming care scheduled.': 'Walang naka-iskedyul.',
+            'Schedule an activity': 'Mag-iskedyul',
+            'Add sow': '+ Inahin',
+            '+ Add sow': '+ Inahin',
+            'Schedule care': '+ Alaga',
+            '+ Schedule care': '+ Alaga',
 
-            // Dashboard Sow Card & Shortcuts
-            'View details': 'Tingnan ang detalye',
-            'Delete permanently': 'Permanenteng burahin',
-            'SHORTCUTS': 'MGA SHORTCUT',
-            'Quick actions': 'Mabilisang aksyon',
-            'Add a sow': 'Magdagdag ng inahin',
-            'Create a herd record': 'Gumawa ng talaan ng inahin',
-            'Record breeding': 'Magtala ng pagpapalahi',
-            'Calculate farrowing': 'Kalkulahin ang panganganak',
-            'Plan the next activity': 'Planuhin ang susunod na gawain',
-            'Open schedule': 'Buksan ang iskedyul',
-            'Review gestation dates': 'Suriin ang petsa ng pagbubuntis',
+            'View details': 'Detalye',
+            'Delete permanently': 'Burahin',
+            'SHORTCUTS': 'SHORTCUTS',
+            'Quick actions': 'Mabilisang Gawain',
+            'Add a sow': '+ Inahin',
+            'Create a herd record': 'Bagong inahin',
+            'Record breeding': '+ Pagpapalahi',
+            'Calculate farrowing': 'Petsa ng panganganak',
+            'Plan the next activity': 'Susunod na gawain',
+            'Open schedule': 'Iskedyul',
+            'Review gestation dates': 'Petsa ng pagbubuntis',
 
-            // Sows Page
-            'HERD RECORDS': 'MGA TALAAN NG KAWAN',
-            'Sow management': 'Pamamahala ng mga inahin',
-            'Know your herd, track profile photos, and keep every record current.': 'Kilalanin ang iyong kawan, subaybayan ang mga larawan, at panatilihing bago ang bawat tala.',
-            'In active herd': 'Sa aktibong kawan',
+            'HERD RECORDS': 'TALAAN NG KAWAN',
+            'Sow management': 'Mga Inahin',
+            'Know your herd, track profile photos, and keep every record current.': 'Subaybayan ang kawan at larawan.',
+            'In active herd': 'Aktibo ngayon',
             'GESTATING / BRED': 'BUNTIS / PINALAHIAN',
-            'With breeding records': 'May talaan ng pagpapalahi',
-            'NEEDS ATTENTION': 'KAILANGAN NG ATENSYON',
-            'All healthy': 'Lahat ay malusog',
-            'ARCHIVED': 'NAKA-ARCHIVE',
-            'Historical records': 'Mga nakaraang tala',
-            'Search by sow name, tag number, or notes...': 'Maghanap gamit ang pangalan ng inahin, tag number, o tala...',
-            'All statuses': 'Lahat ng kalagayan',
-            'Change photo': 'Palitan ang larawan',
+            'With breeding records': 'May tala ng pagpapalahi',
+            'NEEDS ATTENTION': 'KAILANGAN NG TINGIN',
+            'All healthy': 'Lahat malusog',
+            'ARCHIVED': 'Naka-archive',
+            'Historical records': 'Lumang tala',
+            'Search by sow name, tag number, or notes...': 'Hanapin ang pangalan, tag, o tala...',
+            'All statuses': 'Lahat',
+            'Change photo': 'Palitan',
             '+ Breed': '+ Ipalahi',
             'Healthy': 'Malusog',
             'Breeding': 'Pinapalahian',
             'Gestating': 'Buntis',
             'Isolated': 'Nakahiwalay',
 
-            // Breeding Page
-            'BREEDING HISTORY': 'KASAYSAYAN NG PAGPAPALAHI',
-            'Breeding Records': 'Mga Talaan ng Pagpapalahi',
-            'Every breeding stays in history; 114-day expected farrowing is tracked automatically.': 'Ang bawat pagpapalahi ay nakatala; awtomatikong sinusubaybayan ang 114-araw na panganganak.',
+            'BREEDING HISTORY': 'PAGPAPALAHI',
+            'Breeding Records': 'Pagpapalahi',
+            'Every breeding stays in history; 114-day expected farrowing is tracked automatically.': 'Awtomatikong 114 araw ang bilang sa panganganak.',
             'TOTAL BREEDINGS': 'KABUUANG PAGPAPALAHI',
-            'Recorded matings': 'Naitalang pagpapalahi',
-            'ACTIVE GESTATION': 'AKTIBONG PAGBUBUNTIS',
-            'Awaiting farrowing': 'Naghihintay ng panganganak',
-            'DUE WITHIN 14 DAYS': 'MANGANGANAK SA LOOB NG 14 ARAW',
-            'Prepare farrowing pen': 'Ihanda ang kulungan sa panganganak',
-            'Search sow name, tag number, or notes...': 'Maghanap ng pangalan ng inahin, tag number, o tala...',
+            'Recorded matings': 'Naitala',
+            'ACTIVE GESTATION': 'BUNTIS NGAYON',
+            'Awaiting farrowing': 'Naghihintay manganak',
+            'DUE WITHIN 14 DAYS': 'SA LOOB NG 14 ARAW',
+            'Prepare farrowing pen': 'Ihanda ang kulungan',
+            'Search sow name, tag number, or notes...': 'Hanapin ang pangalan, tag, o tala...',
             'BREEDING DATE': 'PETSA NG PAGPAPALAHI',
             'EXPECTED FARROWING': 'INAASAHANG PANGANGANAK',
-            'View sow': 'Tingnan ang inahin',
-            'Edit record': 'I-edit ang tala',
-            'Add breeding': 'Magdagdag ng pagpapalahi',
-            '+ Add breeding': '+ Magdagdag ng pagpapalahi',
+            'View sow': 'Tingnan',
+            'Edit record': 'I-edit',
+            'Add breeding': '+ Pagpapalahi',
+            '+ Add breeding': '+ Pagpapalahi',
 
-            // Care Page
-            'HERD HEALTH & ROUTINE': 'KALUSUGAN AT GAWAIN NG KAWAN',
-            'Care Activities': 'Mga Gawain sa Pag-aalaga',
-            'Track vaccinations, deworming, checkups, and daily care across your sows.': 'Subaybayan ang pagbabakuna, pagpupurga, pagsusuri, at pang-araw-araw na pag-aalaga.',
+            'HERD HEALTH & ROUTINE': 'KALUSUGAN AT ALAGA',
+            'Care Activities': 'Pag-aalaga',
+            'Track vaccinations, deworming, checkups, and daily care across your sows.': 'Bakuna, purga, checkup, at araw-araw na alaga.',
             'UPCOMING': 'PAPARATING',
-            'Scheduled care': 'Naka-iskedyul na pag-aalaga',
-            'OVERDUE': 'LAMPAS SA ORAS',
-            'All caught up': 'Nasa tamang oras ang lahat',
+            'Scheduled care': 'Naka-iskedyul',
+            'OVERDUE': 'LAMPAS NA',
+            'All caught up': 'Ayos lahat',
             'COMPLETED': 'TAPOS NA',
-            'Finished records': 'Tapos na mga tala',
-            'Search sow name, tag number, or activity type...': 'Maghanap ng pangalan ng inahin, tag number, o uri ng gawain...',
-            'No care activities scheduled yet': 'Wala pang naka-iskedyul na gawain sa pag-aalaga',
-            'Schedule vaccinations, iron shots, or health checkups for your sows.': 'Mag-iskedyul ng bakuna, iron shot, o pagsusuri sa kalusugan para sa iyong mga inahin.',
-            '+ Schedule care activity': '+ Mag-iskedyul ng gawain',
+            'Finished records': 'Tapos na',
+            'Search sow name, tag number, or activity type...': 'Hanapin ang inahin, tag, o gawain...',
+            'No care activities scheduled yet': 'Walang naka-iskedyul na alaga',
+            'Schedule vaccinations, iron shots, or health checkups for your sows.': 'Mag-iskedyul ng bakuna, iron, o checkup.',
+            '+ Schedule care activity': '+ Mag-iskedyul',
 
-            // Schedule / Calendar Page
-            '114-DAY SCHEDULE & FARM PLANNER': '114-ARAW NA ISKEDYUL AT PLANNER NG BUKID',
-            'Gestation & Farm Calendar': 'Kalendaryo ng Pagbubuntis at Bukid',
-            'Browse expected farrowing dates, scheduled care, and add custom notes to any calendar date.': 'Tingnan ang inaasahang petsa ng panganganak, pag-aalaga, at magdagdag ng tala sa anumang petsa.',
+            '114-DAY SCHEDULE & FARM PLANNER': '114-ARAW NA ISKEDYUL',
+            'Gestation & Farm Calendar': 'Kalendaryo ng Bukid',
+            'Browse expected farrowing dates, scheduled care, and add custom notes to any calendar date.': 'Tingnan ang panganganak, alaga, at tala sa petsa.',
             'Today': 'Ngayon',
             'TODAY': 'NGAYON',
-            'Farrowing': 'Panganganak',
-            'Care': 'Pag-aalaga',
+            'Farrowing': 'Manganganak',
+            'Care': 'Alaga',
             'Date Note': 'Tala sa Petsa',
-            'No events or notes on this date.': 'Walang kaganapan o tala sa petsang ito.',
+            'No events or notes on this date.': 'Walang tala sa petsang ito.',
             'Title (optional)': 'Pamagat (opsyonal)',
-            'e.g., Check heat, Feed delivery, Pen prep': 'hal., Suriin ang paglalandi, Paghahatid ng feeds',
+            'e.g., Check heat, Feed delivery, Pen prep': 'hal., Paglalandi, Feeds, Kulungan',
             'Note': 'Tala',
-            'Write farm, breeding, or reminder notes for this date...': 'Magsulat ng tala para sa bukid, pagpapalahi, o paalala sa petsang ito...',
-            'Save date note': 'I-save ang tala sa petsa',
+            'Write farm, breeding, or reminder notes for this date...': 'Maglagay ng tala o paalala...',
+            'Save date note': 'I-save ang tala'
         },
         ceb: {
-            // Navigation & Common
             'Smart piggery management': 'Maalamong pagdumala sa baboyan',
-            'Dashboard': 'Dashboard',
+            'Dashboard': 'Home',
             'Sows': 'Mga Anay',
-            'Breeding records': 'Rekord sa Pagpaliwat',
-            'Care activities': 'Mga Buluhaton sa Pag-atiman',
-            'Gestation schedule': 'Iskedyul sa Pagmabdos',
-            'Sign out': 'Pag-sign out',
-            '← Back to dashboard': '← Balik sa dashboard',
-            'Save profile changes': 'I-save ang kausaban',
-            'Dark mode': 'Dark mode',
-            'Light mode': 'Light mode',
-            'SowSure supports farm record-keeping and does not replace veterinary advice.': 'Ang SowSure nagsuporta sa pagrekord sa umahan ug dili mopuli sa tambag sa beterinaryo.',
+            'Breeding records': 'Pagpaliwat',
+            'Care activities': 'Pag-atiman',
+            'Gestation schedule': 'Iskedyul',
+            'Sign out': 'Gawas',
+            '← Back to dashboard': '← Balik',
+            'Save profile changes': 'I-save',
+            'Dark mode': 'Ngitngit',
+            'Light mode': 'Hayag',
+            'SowSure supports farm record-keeping and does not replace veterinary advice.': 'Giya lang sa rekord sa umahan; dili puli sa tambag sa beterinaryo.',
 
-            // Profile Page
             'Account & Farm': 'Account ug Umahan',
-            'Profile settings': 'Mga setting sa profile',
-            'Manage your farm identity, profile photo, and language preference.': 'Dumalahon ang impormasyon sa imong umahan, hulagway sa profile, ug pinulongan.',
-            'Editable Details': 'Mahimong Usbon',
-            'Farm & account profile': 'Profile sa umahan ug account',
+            'Profile settings': 'Profile',
+            'Manage your farm identity, profile photo, and language preference.': 'Dumalahon ang umahan, photo, ug pinulongan.',
+            'Editable Details': 'Impormasyon',
+            'Farm & account profile': 'Profile sa Umahan',
             'Full name': 'Tibuok ngalan',
             'Farm name': 'Ngalan sa umahan',
             'Username': 'Username',
-            'Phone number': 'Numero sa telepono',
+            'Phone number': 'Telepono',
             'Language': 'Pinulongan',
-            'Active Sows': 'Aktibong mga Anay',
+            'Active Sows': 'Aktibong Anay',
             'Handle': 'Username',
-            'Account email': 'Email sa account',
+            'Account email': 'Email',
             'Member since': 'Miyembro sukad',
-            'Timezone': 'Oras (Timezone)',
-            'Change & resize photo': 'Ilisi ug i-resize ang hulagway',
-            'Upload & resize photo': 'Pag-upload ug i-resize og hulagway',
-            'Resize & crop profile photo': 'I-resize ug i-crop ang hulagway sa profile',
-            'Drag to reposition and use the slider to zoom.': 'I-drag aron ibalhin ang posisyon ug gamita ang slider aron mag-zoom.',
+            'Timezone': 'Timezone',
+            'Change & resize photo': 'Ilisi ang photo',
+            'Upload & resize photo': 'Pag-upload og photo',
+            'Resize & crop profile photo': 'I-crop ang photo',
+            'Drag to reposition and use the slider to zoom.': 'I-drag ug i-zoom ang hulagway.',
             'Zoom': 'Zoom',
-            'Cancel': 'Kanselahon',
-            'Apply & upload (400×400)': 'I-apply ug i-upload (400×400)',
-            'You can use this username to sign in.': 'Magamit nimo kini nga username sa pag-sign in.',
-            'Optional contact number linked to your account.': 'Opsyonal nga numero sa telepono nga nakakonektar sa imong account.',
-            'Choose English, Tagalog, or Bisaya for your workspace interface and SowSure AI.': 'Pili og English, Tagalog, o Bisaya para sa imong workspace ug SowSure AI.',
-            'Email address and password credentials are secured through Supabase Auth.': 'Ang email address ug password protektado pinaagi sa Supabase Auth.',
+            'Cancel': 'Kansela',
+            'Apply & upload (400×400)': 'I-save (400×400)',
+            'You can use this username to sign in.': 'Magamit sa pag-sign in.',
+            'Optional contact number linked to your account.': 'Opsyonal nga numero.',
+            'Choose English, Tagalog, or Bisaya for your workspace interface and SowSure AI.': 'Pilia ang pinulongan sa app ug AI.',
+            'Email address and password credentials are secured through Supabase Auth.': 'Protektado sa Supabase Auth.',
 
-            // Dashboard
-            'SOWSURE AI COPILOT': 'SOWSURE AI COPILOT',
-            'Live Herd Connected': 'Nakakonekta ang Panon',
-            'Open Full Workspace →': 'Ablihi ang Tibuok Workspace →',
-            'Ask SowSure AI anything in English, Tagalog, or Bisaya...': 'Pangutana sa SowSure AI sa English, Tagalog, o Bisaya...',
+            'SOWSURE AI COPILOT': 'AI COPILOT',
+            'Live Herd Connected': 'Konektado',
+            'Open Full Workspace →': 'Ablihi ang AI →',
+            'Ask SowSure AI anything in English, Tagalog, or Bisaya...': 'Pangutana sa English, Tagalog, o Bisaya...',
             'Ask AI ➤': 'Pangutana ➤',
-            'Daily farm briefing': 'Adlaw-adlaw nga taho sa umahan',
-            '114-day farrowing prep': '114-ka-adlaw nga pagpangandam sa pagpanganak',
-            'Isolated sow checklist': 'Checklist sa gilain nga anay',
-            'Gestation care routine': 'Buluhaton sa pag-atiman sa mabdos',
-            'ACTIVE SOWS': 'AKTIBONG MGA ANAY',
-            'Active sows': 'Aktibong mga anay',
-            'Current herd records': 'Kasamtangang rekord sa panon',
-            'UPCOMING FARROWING': 'UMAABOT NGA PAGPANGANAK',
-            'Upcoming farrowing': 'Umaabot nga pagpanganak',
-            'Latest relevant records': 'Pinakabag-ong mga rekord',
-            'UPCOMING CARE': 'UMAABOT NGA PAG-ATIMAN',
-            'Incomplete activities': 'Wala pa mahuman nga buluhaton',
-            'OVERDUE CARE': 'LAPAS SA ORAS NGA PAG-ATIMAN',
-            'Nothing overdue': 'Walay lapas sa oras',
+            'Daily farm briefing': 'Taho karon',
+            '114-day farrowing prep': '114-ka-adlaw nga prep',
+            'Isolated sow checklist': 'Gilain nga anay',
+            'Gestation care routine': 'Atiman sa mabdos',
+            'ACTIVE SOWS': 'AKTIBONG ANAY',
+            'Active sows': 'Aktibong anay',
+            'Current herd records': 'Kasamtangang panon',
+            'UPCOMING FARROWING': 'MANGANAK',
+            'Upcoming farrowing': 'Manganak',
+            'Latest relevant records': 'Pinakabag-ong rekord',
+            'UPCOMING CARE': 'UMAABOT NGA ATIMAN',
+            'Incomplete activities': 'Wala pa mahuman',
+            'OVERDUE CARE': 'LAPAS NA NGA ATIMAN',
+            'Nothing overdue': 'Walay lapas',
             'GESTATION': 'PAGMABDOS',
-            'View schedule': 'Tan-awa ang iskedyul',
-            'CARE AGENDA': 'AGENDA SA PAG-ATIMAN',
-            'Coming up': 'Mga umaabot',
-            'View care': 'Tan-awa ang pag-atiman',
-            'No upcoming care scheduled.': 'Walay naka-iskedyul nga pag-atiman.',
-            'Schedule an activity': 'Pag-iskedyul og buluhaton',
-            'Add sow': 'Pagdugang og anay',
-            '+ Add sow': '+ Pagdugang og anay',
-            'Schedule care': 'Pag-iskedyul og pag-atiman',
-            '+ Schedule care': '+ Pag-iskedyul og pag-atiman',
+            'View schedule': 'Iskedyul',
+            'CARE AGENDA': 'BULUHATON SA ATIMAN',
+            'Coming up': 'Umaabot',
+            'View care': 'Tan-awa',
+            'No upcoming care scheduled.': 'Walay naka-iskedyul.',
+            'Schedule an activity': 'Pag-iskedyul',
+            'Add sow': '+ Anay',
+            '+ Add sow': '+ Anay',
+            'Schedule care': '+ Atiman',
+            '+ Schedule care': '+ Atiman',
 
-            // Dashboard Sow Card & Shortcuts
-            'View details': 'Tan-awa ang detalye',
-            'Delete permanently': 'Permanenteng papason',
-            'SHORTCUTS': 'MGA SHORTCUT',
-            'Quick actions': 'Dali nga mga aksyon',
-            'Add a sow': 'Pagdugang og anay',
-            'Create a herd record': 'Paghimo og rekord sa anay',
-            'Record breeding': 'I-rekord ang pagpaliwat',
-            'Calculate farrowing': 'Kwentaha ang pagpanganak',
-            'Plan the next activity': 'Planoha ang sunod nga buluhaton',
-            'Open schedule': 'Ablihi ang iskedyul',
-            'Review gestation dates': 'Susiha ang petsa sa pagmabdos',
+            'View details': 'Detalye',
+            'Delete permanently': 'Papasa',
+            'SHORTCUTS': 'SHORTCUTS',
+            'Quick actions': 'Dali nga Buhaton',
+            'Add a sow': '+ Anay',
+            'Create a herd record': 'Bag-ong anay',
+            'Record breeding': '+ Pagpaliwat',
+            'Calculate farrowing': 'Petsa sa pagpanganak',
+            'Plan the next activity': 'Sunod nga buluhaton',
+            'Open schedule': 'Iskedyul',
+            'Review gestation dates': 'Petsa sa pagmabdos',
 
-            // Sows Page
-            'HERD RECORDS': 'MGA REKORD SA PANON',
-            'Sow management': 'Pagdumala sa mga anay',
-            'Know your herd, track profile photos, and keep every record current.': 'Ilha ang imong panon, subaya ang mga hulagway, ug ipabiling bag-o ang matag rekord.',
-            'In active herd': 'Sa aktibong panon',
+            'HERD RECORDS': 'REKORD SA PANON',
+            'Sow management': 'Mga Anay',
+            'Know your herd, track profile photos, and keep every record current.': 'Subaya ang panon ug hulagway.',
+            'In active herd': 'Aktibo karon',
             'GESTATING / BRED': 'MABDOS / GIPALIWATAN',
             'With breeding records': 'May rekord sa pagpaliwat',
-            'NEEDS ATTENTION': 'NAGKINAHANGLAN OG ATENSYON',
-            'All healthy': 'Himsog ang tanan',
-            'ARCHIVED': 'GI-ARCHIVE',
-            'Historical records': 'Mga nangaging rekord',
-            'Search by sow name, tag number, or notes...': 'Pangita gamit ang ngalan sa anay, tag number, o nota...',
-            'All statuses': 'Tanang kahimtang',
-            'Change photo': 'Ilisi ang hulagway',
+            'NEEDS ATTENTION': 'KINAHANGLAN TINGNON',
+            'All healthy': 'Himsog tanan',
+            'ARCHIVED': 'Gi-archive',
+            'Historical records': 'Daang rekord',
+            'Search by sow name, tag number, or notes...': 'Pangita sa ngalan, tag, o nota...',
+            'All statuses': 'Tanan',
+            'Change photo': 'Ilisi',
             '+ Breed': '+ Paliwati',
             'Healthy': 'Himsog',
             'Breeding': 'Gipaliwatan',
-            'Gestating': 'Mabdos nga anay',
+            'Gestating': 'Mabdos',
             'Isolated': 'Gilain',
 
-            // Breeding Page
-            'BREEDING HISTORY': 'KASAYSAYAN SA PAGPALIWAT',
-            'Breeding Records': 'Mga Rekord sa Pagpaliwat',
-            'Every breeding stays in history; 114-day expected farrowing is tracked automatically.': 'Ang matag pagpaliwat magpabilin sa kasaysayan; awtomatikong gisubay ang 114-ka-adlaw nga pagpanganak.',
+            'BREEDING HISTORY': 'PAGPALIWAT',
+            'Breeding Records': 'Pagpaliwat',
+            'Every breeding stays in history; 114-day expected farrowing is tracked automatically.': 'Awtomatikong 114 ka adlaw ang pagpanganak.',
             'TOTAL BREEDINGS': 'KINATIBUK-ANG PAGPALIWAT',
-            'Recorded matings': 'Narekord nga pagpaliwat',
-            'ACTIVE GESTATION': 'AKTIBONG PAGMABDOS',
-            'Awaiting farrowing': 'Nagpaabot sa pagpanganak',
-            'DUE WITHIN 14 DAYS': 'MANGANAK SULOD SA 14 KA ADLAW',
-            'Prepare farrowing pen': 'Andama ang tangkal sa pagpanganak',
-            'Search sow name, tag number, or notes...': 'Pangita og ngalan sa anay, tag number, o nota...',
+            'Recorded matings': 'Narekord',
+            'ACTIVE GESTATION': 'MABDOS KARON',
+            'Awaiting farrowing': 'Naghulat manganak',
+            'DUE WITHIN 14 DAYS': 'SULOD SA 14 KA ADLAW',
+            'Prepare farrowing pen': 'Andama ang tangkal',
+            'Search sow name, tag number, or notes...': 'Pangita sa ngalan, tag, o nota...',
             'BREEDING DATE': 'PETSA SA PAGPALIWAT',
             'EXPECTED FARROWING': 'GIPAABOT NGA PAGPANGANAK',
-            'View sow': 'Tan-awa ang anay',
-            'Edit record': 'I-edit ang rekord',
-            'Add breeding': 'Pagdugang og pagpaliwat',
-            '+ Add breeding': '+ Pagdugang og pagpaliwat',
+            'View sow': 'Tan-awa',
+            'Edit record': 'I-edit',
+            'Add breeding': '+ Pagpaliwat',
+            '+ Add breeding': '+ Pagpaliwat',
 
-            // Care Page
-            'HERD HEALTH & ROUTINE': 'PANGLAWAS UG BULUHATON SA PANON',
-            'Care Activities': 'Mga Buluhaton sa Pag-atiman',
-            'Track vaccinations, deworming, checkups, and daily care across your sows.': 'Subaya ang pagbakuna, pagpurga, pagsusi, ug adlaw-adlaw nga pag-atiman sa imong mga anay.',
+            'HERD HEALTH & ROUTINE': 'PANGLAWAS UG ATIMAN',
+            'Care Activities': 'Pag-atiman',
+            'Track vaccinations, deworming, checkups, and daily care across your sows.': 'Bakuna, purga, checkup, ug adlaw-adlaw nga atiman.',
             'UPCOMING': 'UMAABOT',
-            'Scheduled care': 'Naka-iskedyul nga pag-atiman',
-            'OVERDUE': 'LAPAS SA ORAS',
-            'All caught up': 'Nasa saktong oras ang tanan',
+            'Scheduled care': 'Naka-iskedyul',
+            'OVERDUE': 'LAPAS NA',
+            'All caught up': 'Sakto tanan',
             'COMPLETED': 'NAHUMAN NA',
-            'Finished records': 'Nahuman nga mga rekord',
-            'Search sow name, tag number, or activity type...': 'Pangita og ngalan sa anay, tag number, o klase sa buluhaton...',
-            'No care activities scheduled yet': 'Wala pay naka-iskedyul nga buluhaton sa pag-atiman',
-            'Schedule vaccinations, iron shots, or health checkups for your sows.': 'Pag-iskedyul og bakuna, iron shot, o pagsusi sa panglawas para sa imong mga anay.',
-            '+ Schedule care activity': '+ Pag-iskedyul og buluhaton',
+            'Finished records': 'Nahuman na',
+            'Search sow name, tag number, or activity type...': 'Pangita sa anay, tag, o buluhaton...',
+            'No care activities scheduled yet': 'Walay naka-iskedyul nga atiman',
+            'Schedule vaccinations, iron shots, or health checkups for your sows.': 'Pag-iskedyul og bakuna, iron, o checkup.',
+            '+ Schedule care activity': '+ Pag-iskedyul',
 
-            // Schedule / Calendar Page
-            '114-DAY SCHEDULE & FARM PLANNER': '114-KA-ADLAW NGA ISKEDYUL UG PLANNER SA UMAHAN',
-            'Gestation & Farm Calendar': 'Kalendaryo sa Pagmabdos ug Umahan',
-            'Browse expected farrowing dates, scheduled care, and add custom notes to any calendar date.': 'Tan-awa ang gipaabot nga petsa sa pagpanganak, pag-atiman, ug pagdugang og nota sa bisan unsang petsa.',
+            '114-DAY SCHEDULE & FARM PLANNER': '114-KA-ADLAW NGA ISKEDYUL',
+            'Gestation & Farm Calendar': 'Kalendaryo sa Umahan',
+            'Browse expected farrowing dates, scheduled care, and add custom notes to any calendar date.': 'Tan-awa ang pagpanganak, atiman, at nota sa petsa.',
             'Today': 'Karon',
             'TODAY': 'KARON',
-            'Farrowing': 'Pagpanganak',
-            'Care': 'Pag-atiman',
+            'Farrowing': 'Manganak',
+            'Care': 'Atiman',
             'Date Note': 'Nota sa Petsa',
-            'No events or notes on this date.': 'Walay kalihokan o nota niining petsaha.',
+            'No events or notes on this date.': 'Walay nota niining petsaha.',
             'Title (optional)': 'Titulo (opsyonal)',
-            'e.g., Check heat, Feed delivery, Pen prep': 'pananglitan, Susiha ang pag-ulag, Paghatod sa feeds',
+            'e.g., Check heat, Feed delivery, Pen prep': 'pananglitan, Pag-ulag, Feeds, Tangkal',
             'Note': 'Nota',
-            'Write farm, breeding, or reminder notes for this date...': 'Pagsulat og nota para sa umahan, pagpaliwat, o pahinumdom niining petsaha...',
-            'Save date note': 'I-save ang nota sa petsa',
+            'Write farm, breeding, or reminder notes for this date...': 'Isulat ang nota o pahinumdom...',
+            'Save date note': 'I-save ang nota'
         }
     };
 
@@ -325,32 +309,31 @@
     function translateDynamic(text) {
         if (map[text]) return map[text];
 
-        // Case-insensitive lookup (handles CSS text-transform or uppercase labels)
-        const upperKey = Object.keys(map).find(k => k.toLowerCase() === text.toLowerCase());
-        if (upperKey) return map[upperKey];
+        const lowerKey = Object.keys(map).find(k => k.toLowerCase() === text.toLowerCase());
+        if (lowerKey) return map[lowerKey];
 
         if (lang === 'tl') {
             if (/^Good morning,\s*(.+)$/i.test(text)) return text.replace(/^Good morning,/i, 'Magandang umaga,');
             if (/^Good afternoon,\s*(.+)$/i.test(text)) return text.replace(/^Good afternoon,/i, 'Magandang hapon,');
             if (/^Good evening,\s*(.+)$/i.test(text)) return text.replace(/^Good evening,/i, 'Magandang gabi,');
             if (/^(\d+)\s+days away$/i.test(text)) return text.replace(/(\d+)\s+days away/i, '$1 araw na lang');
-            if (/^(\d+)\s+days left$/i.test(text)) return text.replace(/(\d+)\s+days left/i, '$1 araw ang natitira');
-            if (/^Day\s+(\d+)\s+of\s+114$/i.test(text)) return text.replace(/^Day\s+(\d+)\s+of\s+114$/i, 'Araw $1 ng 114');
-            if (/^(\d+)%\s+complete$/i.test(text)) return text.replace(/^(\d+)%\s+complete$/i, '$1% tapos na');
-            if (/^Farrows\s+(.+)$/i.test(text)) return text.replace(/^Farrows\s+/i, 'Manganganak ');
-            if (/^Added\s+(.+)$/i.test(text)) return text.replace(/^Added\s+/i, 'Idinagdag ');
+            if (/^(\d+)\s+days left$/i.test(text)) return text.replace(/(\d+)\s+days left/i, '$1 araw natitira');
+            if (/^Day\s+(\d+)\s+of\s+114$/i.test(text)) return text.replace(/^Day\s+(\d+)\s+of\s+114$/i, 'Araw $1/114');
+            if (/^(\d+)%\s+complete$/i.test(text)) return text.replace(/^(\d+)%\s+complete$/i, '$1% tapos');
+            if (/^Farrows\s+(.+)$/i.test(text)) return text.replace(/^Farrows\s+/i, 'Manganak ');
+            if (/^Added\s+(.+)$/i.test(text)) return text.replace(/^Added\s+/i, 'Nadagdag ');
             if (/^Tag\s+(.+)$/i.test(text)) return text.replace(/^Tag\s+/i, 'Tag #');
             if (/^Active\s*\((\d+)\)$/i.test(text)) return text.replace(/^Active/i, 'Aktibo');
-            if (/^Archived\s*\((\d+)\)$/i.test(text)) return text.replace(/^Archived/i, 'Naka-archive');
+            if (/^Archived\s*\((\d+)\)$/i.test(text)) return text.replace(/^Archived/i, 'Archive');
             if (/^All\s*\((\d+)\)$/i.test(text)) return text.replace(/^All/i, 'Lahat');
             if (/^Gestating\s*\((\d+)\)$/i.test(text)) return text.replace(/^Gestating/i, 'Buntis');
-            if (/^Due Soon\s*\((\d+)\)$/i.test(text)) return text.replace(/^Due Soon/i, 'Malapit na');
+            if (/^Due Soon\s*\((\d+)\)$/i.test(text)) return text.replace(/^Due Soon/i, 'Malapit');
             if (/^Upcoming\s*\((\d+)\)$/i.test(text)) return text.replace(/^Upcoming/i, 'Paparating');
-            if (/^Overdue\s*\((\d+)\)$/i.test(text)) return text.replace(/^Overdue/i, 'Lampas na');
-            if (/^Completed\s*\((\d+)\)$/i.test(text)) return text.replace(/^Completed/i, 'Tapos na');
-            if (/^Add note for\s+(.+)$/i.test(text)) return text.replace(/^Add note for\s+/i, 'Magdagdag ng tala para sa ');
+            if (/^Overdue\s*\((\d+)\)$/i.test(text)) return text.replace(/^Overdue/i, 'Lampas');
+            if (/^Completed\s*\((\d+)\)$/i.test(text)) return text.replace(/^Completed/i, 'Tapos');
+            if (/^Add note for\s+(.+)$/i.test(text)) return text.replace(/^Add note for\s+/i, 'Tala para sa ');
             if (text.includes('Here is what needs your attention.')) {
-                return text.replace('Here is what needs your attention.', 'Narito ang mga kailangan mong bigyang-pansin.');
+                return text.replace('Here is what needs your attention.', 'Narito ang kailangan mong tingnan.');
             }
         }
 
@@ -359,23 +342,23 @@
             if (/^Good afternoon,\s*(.+)$/i.test(text)) return text.replace(/^Good afternoon,/i, 'Maayong hapon,');
             if (/^Good evening,\s*(.+)$/i.test(text)) return text.replace(/^Good evening,/i, 'Maayong gabii,');
             if (/^(\d+)\s+days away$/i.test(text)) return text.replace(/(\d+)\s+days away/i, '$1 ka adlaw na lang');
-            if (/^(\d+)\s+days left$/i.test(text)) return text.replace(/(\d+)\s+days left/i, '$1 ka adlaw ang nabilin');
-            if (/^Day\s+(\d+)\s+of\s+114$/i.test(text)) return text.replace(/^Day\s+(\d+)\s+of\s+114$/i, 'Adlaw $1 sa 114');
+            if (/^(\d+)\s+days left$/i.test(text)) return text.replace(/(\d+)\s+days left/i, '$1 ka adlaw nabilin');
+            if (/^Day\s+(\d+)\s+of\s+114$/i.test(text)) return text.replace(/^Day\s+(\d+)\s+of\s+114$/i, 'Adlaw $1/114');
             if (/^(\d+)%\s+complete$/i.test(text)) return text.replace(/^(\d+)%\s+complete$/i, '$1% nahuman');
             if (/^Farrows\s+(.+)$/i.test(text)) return text.replace(/^Farrows\s+/i, 'Manganak ');
-            if (/^Added\s+(.+)$/i.test(text)) return text.replace(/^Added\s+/i, 'Gidugang ');
+            if (/^Added\s+(.+)$/i.test(text)) return text.replace(/^Added\s+/i, 'Nadugang ');
             if (/^Tag\s+(.+)$/i.test(text)) return text.replace(/^Tag\s+/i, 'Tag #');
             if (/^Active\s*\((\d+)\)$/i.test(text)) return text.replace(/^Active/i, 'Aktibo');
-            if (/^Archived\s*\((\d+)\)$/i.test(text)) return text.replace(/^Archived/i, 'Gi-archive');
+            if (/^Archived\s*\((\d+)\)$/i.test(text)) return text.replace(/^Archived/i, 'Archive');
             if (/^All\s*\((\d+)\)$/i.test(text)) return text.replace(/^All/i, 'Tanan');
             if (/^Gestating\s*\((\d+)\)$/i.test(text)) return text.replace(/^Gestating/i, 'Mabdos');
-            if (/^Due Soon\s*\((\d+)\)$/i.test(text)) return text.replace(/^Due Soon/i, 'Hapit na');
+            if (/^Due Soon\s*\((\d+)\)$/i.test(text)) return text.replace(/^Due Soon/i, 'Hapit');
             if (/^Upcoming\s*\((\d+)\)$/i.test(text)) return text.replace(/^Upcoming/i, 'Umaabot');
-            if (/^Overdue\s*\((\d+)\)$/i.test(text)) return text.replace(/^Overdue/i, 'Lapas na');
-            if (/^Completed\s*\((\d+)\)$/i.test(text)) return text.replace(/^Completed/i, 'Nahuman na');
-            if (/^Add note for\s+(.+)$/i.test(text)) return text.replace(/^Add note for\s+/i, 'Pagdugang og nota para sa ');
+            if (/^Overdue\s*\((\d+)\)$/i.test(text)) return text.replace(/^Overdue/i, 'Lapas');
+            if (/^Completed\s*\((\d+)\)$/i.test(text)) return text.replace(/^Completed/i, 'Nahuman');
+            if (/^Add note for\s+(.+)$/i.test(text)) return text.replace(/^Add note for\s+/i, 'Nota para sa ');
             if (text.includes('Here is what needs your attention.')) {
-                return text.replace('Here is what needs your attention.', 'Ania ang mga angay nimong hatagan og pagtagad.');
+                return text.replace('Here is what needs your attention.', 'Ania ang angay nimong tan-awon.');
             }
         }
 
@@ -387,14 +370,19 @@
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
         let node;
         while ((node = walker.nextNode())) {
-            const parentTag = node.parentElement ? node.parentElement.tagName : '';
-            if (parentTag === 'SCRIPT' || parentTag === 'STYLE' || parentTag === 'TEXTAREA') continue;
+            const parentEl = node.parentElement;
+            if (!parentEl || parentEl.dataset.i18nTextDone === '1') continue;
+            const tag = parentEl.tagName;
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') continue;
+
             const raw = node.nodeValue;
-            const trimmed = raw.trim();
+            const trimmed = raw ? raw.trim() : '';
             if (!trimmed) continue;
+
             const translated = translateDynamic(trimmed);
             if (translated && translated !== trimmed) {
                 node.nodeValue = raw.replace(trimmed, translated);
+                parentEl.dataset.i18nTextDone = '1';
             }
         }
     }
@@ -402,14 +390,20 @@
     function translateAttributes(root) {
         if (!root || !root.querySelectorAll) return;
         root.querySelectorAll('[placeholder], [title], [aria-label]').forEach(function (el) {
+            if (el.dataset.i18nAttrDone === '1') return;
+            let changed = false;
             ['placeholder', 'title', 'aria-label'].forEach(function (attr) {
                 const val = el.getAttribute(attr);
                 if (!val) return;
                 const translated = translateDynamic(val.trim());
                 if (translated && translated !== val.trim()) {
                     el.setAttribute(attr, translated);
+                    changed = true;
                 }
             });
+            if (changed) {
+                el.dataset.i18nAttrDone = '1';
+            }
         });
     }
 
