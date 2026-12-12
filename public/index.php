@@ -6,7 +6,7 @@ if (is_authenticated()) {
     redirect('/dashboard.php');
 }
 
-$pageTitle = 'Clear records for better sow care';
+$pageTitle = 'SowSure';
 require dirname(__DIR__) . '/includes/header.php';
 ?>
 <section class="hero">
