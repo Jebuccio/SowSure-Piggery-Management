@@ -66,15 +66,28 @@ $pageTitle = 'Breeding records';
 require dirname(__DIR__, 2) . '/includes/header.php';
 ?>
 <style>
-[data-reveal] {
-    opacity: 0;
-    transform: translateY(16px) scale(0.988);
-    transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-    transition-delay: var(--reveal-delay, 0ms);
+@keyframes breedIndexRise {
+    0% { opacity: 0; transform: translateY(18px) scale(0.985); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
 }
-[data-reveal].is-visible {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+.breed-index-shell {
+    position: relative;
+    animation: breedIndexRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.breed-index-shell::before {
+    content: "";
+    position: fixed;
+    inset: -18% -10% auto auto;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(47, 122, 80, 0.14), transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+}
+.breed-index-inner {
+    position: relative;
+    z-index: 1;
 }
 
 .br-toolbar {
@@ -83,115 +96,170 @@ require dirname(__DIR__, 2) . '/includes/header.php';
     justify-content: space-between;
     gap: 0.75rem;
     flex-wrap: wrap;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.35rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 18px;
+    border: 1px solid rgba(120, 165, 140, 0.22);
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(12px);
 }
+html[data-theme="dark"] .br-toolbar { background: rgba(16, 29, 23, 0.78); }
 .br-search {
-    flex: 1;
-    min-width: 220px;
-    min-height: 42px;
-    padding: 0.5rem 0.95rem;
+    flex: 1 1 230px;
+    min-height: 40px;
+    padding: 0.45rem 0.9rem;
     border-radius: 12px;
     border: 1px solid var(--line);
     background: var(--paper);
     color: var(--ink);
+    font-size: 0.86rem;
 }
 .br-pills {
     display: flex;
-    gap: 0.4rem;
+    gap: 0.38rem;
     flex-wrap: wrap;
 }
 .br-pill {
-    min-height: 38px;
-    padding: 0.35rem 0.85rem;
+    min-height: 36px;
+    padding: 0.32rem 0.85rem;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--paper);
     color: var(--ink);
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.16s ease;
+    transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.br-pill.is-active,
 .br-pill:hover {
-    background: var(--forest-800);
-    border-color: var(--forest-800);
-    color: #ffffff;
+    border-color: rgba(47, 122, 80, 0.55);
+    transform: translateY(-1px);
 }
-html[data-theme="dark"] .br-pill.is-active,
-html[data-theme="dark"] .br-pill:hover {
+.br-pill.is-active {
     background: #2f7a50;
     border-color: #2f7a50;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(47, 122, 80, 0.28);
 }
 
 .br-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-    gap: 1.15rem;
+    gap: 1.25rem;
 }
 .br-card {
-    padding: 1.2rem 1.3rem;
-    border-radius: 16px;
-    border: 1px solid var(--line);
+    border-radius: 22px;
+    border: 1px solid rgba(120, 165, 140, 0.25);
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(12px);
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 0.95rem;
-    transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+    animation: breedIndexRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, border-color 0.26s ease;
 }
+html[data-theme="dark"] .br-card { background: rgba(16, 29, 23, 0.84); }
 .br-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
-    border-color: rgba(47, 122, 80, 0.45);
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.2);
+    border-color: rgba(47, 122, 80, 0.55);
 }
-.br-card-top {
+
+/* 1. Large Sow Photo Banner */
+.br-hero {
+    position: relative;
+    height: 175px;
+    background: linear-gradient(135deg, #1d4e34 0%, #0e2418 100%);
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
+    justify-content: center;
+    overflow: hidden;
 }
-.br-sow-identity {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-width: 0;
-}
-.br-avatar {
-    width: 52px;
-    height: 52px;
-    border-radius: 14px;
+.br-hero img {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    flex-shrink: 0;
-    border: 2px solid var(--line);
-    background: linear-gradient(135deg, #214e34, #367852);
+    display: block;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.br-card:hover .br-hero img { transform: scale(1.05); }
+.br-hero-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(8, 18, 13, 0.08) 0%, rgba(8, 18, 13, 0.62) 100%);
+    pointer-events: none;
+}
+.br-hero-letter {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.25);
     color: #ffffff;
     display: grid;
     place-items: center;
+    font-size: 1.9rem;
     font-weight: 800;
-    font-size: 1.15rem;
+    z-index: 1;
 }
 .br-countdown-badge {
-    padding: 0.28rem 0.68rem;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+    padding: 0.28rem 0.72rem;
     border-radius: 999px;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     font-weight: 800;
-    white-space: nowrap;
+    backdrop-filter: blur(8px);
 }
 .br-countdown-badge.is-soon {
-    background: rgba(234, 179, 8, 0.18);
-    color: #b45309;
-}
-html[data-theme="dark"] .br-countdown-badge.is-soon {
-    color: #facc15;
+    background: rgba(245, 158, 11, 0.24);
+    color: #fde68a;
+    border: 1px solid rgba(253, 230, 138, 0.35);
 }
 .br-countdown-badge.is-normal {
-    background: rgba(34, 197, 94, 0.14);
-    color: #166534;
-}
-html[data-theme="dark"] .br-countdown-badge.is-normal {
-    color: #4ade80;
+    background: rgba(34, 197, 94, 0.24);
+    color: #bbf7d0;
+    border: 1px solid rgba(187, 247, 208, 0.35);
 }
 .br-countdown-badge.is-past {
-    background: rgba(148, 163, 184, 0.18);
+    background: rgba(15, 23, 42, 0.65);
+    color: #cbd5e1;
+    border: 1px solid rgba(203, 213, 225, 0.25);
+}
+
+/* Hierarchy: Main Title (Farrowing Countdown/Status) -> Sub-topic (Sow Name & Tag) -> Dates & Progress */
+.br-card-body {
+    padding: 1.15rem 1.25rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    flex: 1;
+}
+.br-main-title {
+    margin: 0;
+    font-size: 1.28rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+.br-subtopic-sow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
+    line-height: 1.3;
+}
+.br-subtopic-sow:hover {
+    text-decoration: underline;
+    color: #52b07b;
+}
+.br-subtopic-tag {
+    font-size: 0.88rem;
+    font-weight: 600;
     color: var(--muted);
 }
 
@@ -200,23 +268,22 @@ html[data-theme="dark"] .br-countdown-badge.is-normal {
     grid-template-columns: 1fr 1fr;
     gap: 0.65rem;
     padding: 0.75rem 0.85rem;
-    border-radius: 12px;
+    border-radius: 13px;
     background: var(--cream);
     border: 1px solid var(--line);
+    margin-top: 0.15rem;
 }
-html[data-theme="dark"] .br-dates-box {
-    background: #121e18;
-}
+html[data-theme="dark"] .br-dates-box { background: rgba(11, 20, 16, 0.75); }
 .br-date-col small {
     display: block;
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     color: var(--muted);
     margin-bottom: 0.15rem;
 }
 .br-date-col strong {
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     color: var(--ink);
 }
 
@@ -245,142 +312,182 @@ html[data-theme="dark"] .br-dates-box {
     background: linear-gradient(90deg, #214e34, #4ade80);
     transition: width 0.5s ease;
 }
-
 .br-card-footer {
+    margin-top: auto;
+    padding-top: 0.8rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    padding-top: 0.75rem;
     border-top: 1px solid var(--line);
+}
+.br-filter-empty {
+    padding: 2rem 1.25rem;
+    text-align: center;
+    border-radius: 18px;
+    border: 1px dashed var(--line);
+    color: var(--muted);
+    margin-top: 0.6rem;
 }
 </style>
 
-<div class="dashboard-heading" data-reveal>
-    <div>
-        <span class="eyebrow">Breeding History</span>
-        <h1>Breeding records</h1>
-        <p>Every breeding stays in history; 114-day expected farrowing is tracked automatically.</p>
-    </div>
-    <div class="button-row">
-        <a class="button" href="<?= e(url('/breeding/create.php')) ?>">+ Add breeding</a>
-    </div>
-</div>
+<div class="breed-index-shell">
+    <div class="breed-index-inner">
+        <div class="dashboard-heading">
+            <div>
+                <span class="eyebrow">Breeding History</span>
+                <h1>Breeding records</h1>
+                <p>Every breeding stays in history; 114-day expected farrowing is tracked automatically.</p>
+            </div>
+            <div class="button-row">
+                <a class="button" href="<?= e(url('/breeding/create.php')) ?>">+ Add breeding</a>
+            </div>
+        </div>
 
-<section class="stats-grid" style="margin-bottom:1.35rem;" aria-label="Breeding summary">
-    <article class="stat-card card" data-reveal style="--reveal-delay:0ms;">
-        <span class="stat-icon"><?= nav_icon('breeding') ?></span>
-        <div><small>Total breedings</small><strong><?= count($breedingRows) ?></strong><span>Recorded matings</span></div>
-    </article>
-    <article class="stat-card card" data-reveal style="--reveal-delay:60ms;">
-        <span class="stat-icon light"><?= nav_icon('sow') ?></span>
-        <div><small>Active gestation</small><strong><?= $activeGestationCount ?></strong><span>Awaiting farrowing</span></div>
-    </article>
-    <article class="stat-card card" data-reveal style="--reveal-delay:120ms;">
-        <span class="stat-icon amber"><?= nav_icon('calendar') ?></span>
-        <div><small>Due within 14 days</small><strong><?= $dueSoonCount ?></strong><span>Prepare farrowing pen</span></div>
-    </article>
-</section>
-
-<div class="br-toolbar" data-reveal>
-    <input type="search" id="brSearch" class="br-search" placeholder="Search sow name, tag number, or notes..." aria-label="Search breeding records">
-    <div class="br-pills" role="group" aria-label="Filter breeding records">
-        <button type="button" class="br-pill is-active" data-br-filter="all">All (<?= count($breedingRows) ?>)</button>
-        <button type="button" class="br-pill" data-br-filter="active">Gestating (<?= $activeGestationCount ?>)</button>
-        <button type="button" class="br-pill" data-br-filter="soon">Due Soon (<?= $dueSoonCount ?>)</button>
-    </div>
-</div>
-
-<?php if (!$breedingRows): ?>
-    <section class="card" style="padding:2.5rem 1.5rem;text-align:center;" data-reveal>
-        <h2 style="margin:0 0 0.4rem;">No breeding records yet</h2>
-        <p style="color:var(--muted);margin-bottom:1.1rem;">Record your first sow mating to start the 114-day farrowing countdown.</p>
-        <a class="button" href="<?= e(url('/breeding/create.php')) ?>">+ Add breeding record</a>
-    </section>
-<?php else: ?>
-    <section class="br-grid" id="brGrid">
-        <?php foreach ($breedingRows as $idx => $row):
-            $sow = $row['sow'];
-            $breedDate = new DateTimeImmutable((string) $row['breeding_date']);
-            $farrowDate = new DateTimeImmutable((string) $row['expected_farrowing_date']);
-            $daysElapsed = max(0, (int) $breedDate->diff($todayDate)->format('%r%a'));
-            $daysLeft = (int) $todayDate->diff($farrowDate)->format('%r%a');
-            $pct = min(100, max(4, (int) round(($daysElapsed / 114) * 100)));
-
-            $filterTag = $daysLeft < 0 ? 'past' : ($daysLeft <= 14 ? 'soon active' : 'active');
-            $badgeClass = $daysLeft < 0 ? 'is-past' : ($daysLeft <= 14 ? 'is-soon' : 'is-normal');
-            $badgeText = $daysLeft < 0
-                ? abs($daysLeft) . 'd ago'
-                : ($daysLeft === 0 ? 'Due today!' : $daysLeft . ' days left');
-            $searchHay = strtolower(($sow['name'] ?? '') . ' ' . ($sow['tag_number'] ?? '') . ' ' . ($row['notes'] ?? ''));
-        ?>
-            <article class="card br-card" data-reveal data-filter="<?= e($filterTag) ?>" data-search="<?= e($searchHay) ?>" style="--reveal-delay:<?= ($idx % 3) * 55 ?>ms;">
-                <div class="br-card-top">
-                    <a href="<?= e(url('/sows/view.php?id=' . rawurlencode((string) $sow['id']))) ?>" class="br-sow-identity" style="text-decoration:none;color:inherit;">
-                        <?php if (!empty($sow['photo_url'])): ?>
-                            <img src="<?= e($sow['photo_url']) ?>" alt="<?= e($sow['name'] ?? 'Sow') ?>" class="br-avatar">
-                        <?php else: ?>
-                            <span class="br-avatar"><?= e(strtoupper(mb_substr((string) ($sow['name'] ?? 'S'), 0, 1))) ?></span>
-                        <?php endif; ?>
-                        <div style="min-width:0;">
-                            <strong style="display:block;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= e($sow['name'] ?? 'Sow') ?></strong>
-                            <small style="color:var(--muted);">Tag <?= e($sow['tag_number'] ?? '—') ?></small>
-                        </div>
-                    </a>
-                    <span class="br-countdown-badge <?= $badgeClass ?>"><?= e($badgeText) ?></span>
-                </div>
-
-                <div class="br-dates-box">
-                    <div class="br-date-col">
-                        <small>Breeding Date</small>
-                        <strong><?= e(format_date((string) $row['breeding_date'], 'M j, Y')) ?></strong>
-                    </div>
-                    <div class="br-date-col">
-                        <small>Expected Farrowing</small>
-                        <strong><?= e(format_date((string) $row['expected_farrowing_date'], 'M j, Y')) ?></strong>
-                    </div>
-                </div>
-
-                <div class="br-progress-wrap">
-                    <div class="br-progress-labels">
-                        <span>Day <?= min(114, $daysElapsed) ?> of 114</span>
-                        <span><?= $pct ?>% complete</span>
-                    </div>
-                    <div class="br-progress-track">
-                        <div class="br-progress-fill" style="width:<?= $pct ?>%;"></div>
-                    </div>
-                </div>
-
-                <?php if (!empty($row['notes'])): ?>
-                    <p style="margin:0;font-size:0.84rem;color:var(--muted);line-height:1.45;">
-                        📝 <?= e((string) $row['notes']) ?>
-                    </p>
-                <?php endif; ?>
-
-                <div class="br-card-footer">
-                    <a href="<?= e(url('/sows/view.php?id=' . rawurlencode((string) $sow['id']))) ?>" class="button button-secondary" style="padding:0.35rem 0.78rem;font-size:0.8rem;">View sow</a>
-                    <a href="<?= e(url('/breeding/edit.php?id=' . rawurlencode((string) $row['id']))) ?>" class="button button-secondary" style="padding:0.35rem 0.78rem;font-size:0.8rem;">Edit record</a>
-                </div>
+        <section class="stats-grid" style="margin-bottom:1.35rem;" aria-label="Breeding summary">
+            <article class="stat-card card">
+                <span class="stat-icon"><?= nav_icon('breeding') ?></span>
+                <div><small>Total breedings</small><strong><?= count($breedingRows) ?></strong><span>Recorded matings</span></div>
             </article>
-        <?php endforeach; ?>
-    </section>
-<?php endif; ?>
+            <article class="stat-card card">
+                <span class="stat-icon light"><?= nav_icon('sow') ?></span>
+                <div><small>Active gestation</small><strong><?= $activeGestationCount ?></strong><span>Awaiting farrowing</span></div>
+            </article>
+            <article class="stat-card card">
+                <span class="stat-icon amber"><?= nav_icon('calendar') ?></span>
+                <div><small>Due within 14 days</small><strong><?= $dueSoonCount ?></strong><span>Prepare farrowing pen</span></div>
+            </article>
+        </section>
+
+        <div class="br-toolbar">
+            <input type="search" id="brSearch" class="br-search" placeholder="Search sow name, tag number, or notes..." aria-label="Search breeding records">
+            <div class="br-pills" role="group" aria-label="Filter breeding records">
+                <button type="button" class="br-pill is-active" data-br-filter="all">All (<?= count($breedingRows) ?>)</button>
+                <button type="button" class="br-pill" data-br-filter="active">Gestating (<?= $activeGestationCount ?>)</button>
+                <button type="button" class="br-pill" data-br-filter="soon">Due Soon (<?= $dueSoonCount ?>)</button>
+            </div>
+        </div>
+
+        <?php if (!$breedingRows): ?>
+            <section class="card" style="padding:2.5rem 1.5rem;text-align:center;border-radius:20px;">
+                <h2 style="margin:0 0 0.4rem;">No breeding records yet</h2>
+                <p style="color:var(--muted);margin-bottom:1.1rem;">Record your first sow mating to start the 114-day farrowing countdown.</p>
+                <a class="button" href="<?= e(url('/breeding/create.php')) ?>">+ Add breeding record</a>
+            </section>
+        <?php else: ?>
+            <section class="br-grid" id="brGrid">
+                <?php foreach ($breedingRows as $idx => $row):
+                    $sow = $row['sow'];
+                    $sowName = (string) ($sow['name'] ?? 'Sow');
+                    $sowTag = (string) ($sow['tag_number'] ?? '');
+                    $sowPhoto = (string) ($sow['photo_url'] ?? '');
+
+                    $breedDate = new DateTimeImmutable((string) $row['breeding_date']);
+                    $farrowDate = new DateTimeImmutable((string) $row['expected_farrowing_date']);
+                    $daysElapsed = max(0, (int) $breedDate->diff($todayDate)->format('%r%a'));
+                    $daysLeft = (int) $todayDate->diff($farrowDate)->format('%r%a');
+                    $pct = min(100, max(4, (int) round(($daysElapsed / 114) * 100)));
+
+                    $filterTag = $daysLeft < 0 ? 'past' : ($daysLeft <= 14 ? 'soon active' : 'active');
+                    $badgeClass = $daysLeft < 0 ? 'is-past' : ($daysLeft <= 14 ? 'is-soon' : 'is-normal');
+                    $badgeText = $daysLeft < 0
+                        ? abs($daysLeft) . 'd ago'
+                        : ($daysLeft === 0 ? 'Due today!' : $daysLeft . ' days left');
+                    $mainHeadline = $daysLeft < 0
+                        ? 'Past expected date'
+                        : ($daysLeft === 0 ? 'Farrowing due today' : 'Due in ' . $daysLeft . ' days');
+                    $searchHay = strtolower($sowName . ' ' . $sowTag . ' ' . ($row['notes'] ?? ''));
+                ?>
+                    <article class="br-card"
+                             data-br-card
+                             data-filter="<?= e($filterTag) ?>"
+                             data-search="<?= e($searchHay) ?>"
+                             style="animation-delay:<?= min($idx * 45, 270) ?>ms;">
+
+                        <!-- 1. Large Sow Photo -->
+                        <a href="<?= e(url('/sows/view.php?id=' . rawurlencode((string) $sow['id']))) ?>" class="br-hero">
+                            <?php if ($sowPhoto !== ''): ?>
+                                <img src="<?= e($sowPhoto) ?>" alt="<?= e($sowName) ?>">
+                            <?php else: ?>
+                                <span class="br-hero-letter"><?= e(strtoupper(mb_substr($sowName, 0, 1))) ?></span>
+                            <?php endif; ?>
+                            <span class="br-hero-scrim"></span>
+                            <span class="br-countdown-badge <?= $badgeClass ?>"><?= e($badgeText) ?></span>
+                        </a>
+
+                        <div class="br-card-body">
+                            <!-- 2. Main Title (Big) -->
+                            <h2 class="br-main-title"><?= e($mainHeadline) ?></h2>
+
+                            <!-- 3. Sub-topic (Mid-Big: Sow & Tag) -->
+                            <a href="<?= e(url('/sows/view.php?id=' . rawurlencode((string) $sow['id']))) ?>" class="br-subtopic-sow">
+                                <span><?= e($sowName) ?></span>
+                                <span class="br-subtopic-tag">· Tag <?= e($sowTag !== '' ? $sowTag : '—') ?></span>
+                            </a>
+
+                            <div class="br-dates-box">
+                                <div class="br-date-col">
+                                    <small>Breeding Date</small>
+                                    <strong><?= e(format_date((string) $row['breeding_date'], 'M j, Y')) ?></strong>
+                                </div>
+                                <div class="br-date-col">
+                                    <small>Expected Farrowing</small>
+                                    <strong><?= e(format_date((string) $row['expected_farrowing_date'], 'M j, Y')) ?></strong>
+                                </div>
+                            </div>
+
+                            <div class="br-progress-wrap">
+                                <div class="br-progress-labels">
+                                    <span>Day <?= min(114, $daysElapsed) ?> of 114</span>
+                                    <span><?= $pct ?>% complete</span>
+                                </div>
+                                <div class="br-progress-track">
+                                    <div class="br-progress-fill" style="width:<?= $pct ?>%;"></div>
+                                </div>
+                            </div>
+
+                            <?php if (!empty($row['notes'])): ?>
+                                <p style="margin:0.15rem 0 0;font-size:0.83rem;color:var(--muted);line-height:1.45;">
+                                    <?= e((string) $row['notes']) ?>
+                                </p>
+                            <?php endif; ?>
+
+                            <div class="br-card-footer">
+                                <a href="<?= e(url('/sows/view.php?id=' . rawurlencode((string) $sow['id']))) ?>" class="button button-secondary" style="padding:0.35rem 0.78rem;font-size:0.8rem;">View sow</a>
+                                <a href="<?= e(url('/breeding/edit.php?id=' . rawurlencode((string) $row['id']))) ?>" class="button button-secondary" style="padding:0.35rem 0.78rem;font-size:0.8rem;">Edit record</a>
+                            </div>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </section>
+
+            <div id="brFilterEmpty" class="br-filter-empty" style="display:none;">
+                No breeding records match your current filter or search.
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const searchInput = document.getElementById('brSearch');
-    const cards = Array.from(document.querySelectorAll('#brGrid .br-card'));
+    const cards = Array.from(document.querySelectorAll('[data-br-card]'));
+    const emptyEl = document.getElementById('brFilterEmpty');
     let activeFilter = 'all';
 
     function applyFilter() {
         const q = (searchInput?.value || '').trim().toLowerCase();
+        let visible = 0;
         cards.forEach(card => {
             const tags = card.getAttribute('data-filter') || '';
             const hay = card.getAttribute('data-search') || '';
             const matchTab = activeFilter === 'all' || tags.includes(activeFilter);
             const matchText = q === '' || hay.includes(q);
-            card.style.display = (matchTab && matchText) ? '' : 'none';
+            const show = matchTab && matchText;
+            card.style.display = show ? '' : 'none';
+            if (show) visible++;
         });
+        if (emptyEl) emptyEl.style.display = visible === 0 ? '' : 'none';
     }
 
     searchInput?.addEventListener('input', applyFilter);
@@ -393,15 +500,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    const revealEls = document.querySelectorAll('[data-reveal]');
-    if ('IntersectionObserver' in window) {
-        const obs = new IntersectionObserver(entries => {
-            entries.forEach(e => e.target.classList.toggle('is-visible', e.isIntersecting));
-        }, { threshold: 0.08 });
-        revealEls.forEach(el => obs.observe(el));
-    } else {
-        revealEls.forEach(el => el.classList.add('is-visible'));
-    }
+    applyFilter();
 });
 </script>
 

@@ -69,10 +69,11 @@ if (method_is('POST')) {
             }
 
             if ($postNote !== '') {
+                // Use 'other' so it satisfies care_activities_activity_type_check
                 $supabase->insert('care_activities', [
                     'owner_id' => $userId,
                     'sow_id' => $sowId,
-                    'activity_type' => 'observation',
+                    'activity_type' => 'other',
                     'scheduled_date' => $today,
                     'completed_at' => gmdate('c'),
                     'notes' => $postNote,
@@ -136,7 +137,7 @@ if (method_is('POST')) {
         }
     } catch (Throwable $exception) {
         error_log('Sow view action failed (' . $action . '): ' . $exception->getMessage());
-        flash('error', $exception->getMessage());
+        flash('error', friendly_data_error($exception, $exception->getMessage()));
         redirect('/sows/view.php?id=' . rawurlencode($sowId));
     }
 }
@@ -272,15 +273,15 @@ foreach ($careActivities as $act) {
     $isDone = ($act['completed_at'] ?? null) !== null;
     $isOverdue = !$isDone && ($act['scheduled_date'] ?? '') < $today;
     $typeLabel = ucwords(str_replace('_', ' ', (string) $act['activity_type']));
-    $isObservation = ($act['activity_type'] ?? '') === 'observation';
+    $isBarnNote = ($act['activity_type'] ?? '') === 'other' && $isDone && !empty($act['notes']);
 
     $timeline[] = [
         'category' => 'care',
         'sort_date' => ($act['created_at'] ?? ($act['scheduled_date'] . ' 10:00:00')),
         'display_date' => format_date($act['scheduled_date']),
-        'badge' => $isObservation ? 'Barn Note' : ($isDone ? 'Care Completed' : ($isOverdue ? 'Overdue Care' : 'Scheduled Care')),
-        'badge_class' => $isObservation ? 'status-gestating' : ($isDone ? 'status-complete' : ($isOverdue ? 'status-overdue' : 'status-pending')),
-        'title' => $isObservation ? 'Field observation logged' : ($typeLabel . ' — ' . ($isDone ? 'Completed' : 'Scheduled for ' . format_date($act['scheduled_date']))),
+        'badge' => $isBarnNote ? 'Barn Note' : ($isDone ? 'Care Completed' : ($isOverdue ? 'Overdue Care' : 'Scheduled Care')),
+        'badge_class' => $isBarnNote ? 'status-gestating' : ($isDone ? 'status-complete' : ($isOverdue ? 'status-overdue' : 'status-pending')),
+        'title' => $isBarnNote ? 'Field observation logged' : ($typeLabel . ' — ' . ($isDone ? 'Completed' : 'Scheduled for ' . format_date($act['scheduled_date']))),
         'body' => !empty($act['notes']) ? $act['notes'] : ($isDone ? 'Task marked complete on ' . format_date($act['completed_at']) . '.' : 'Pending care activity on farm schedule.'),
         'action_label' => 'Edit entry',
         'action_url' => url('/care/edit.php?id=' . rawurlencode($act['id'])),

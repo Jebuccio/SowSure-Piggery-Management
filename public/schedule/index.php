@@ -74,13 +74,40 @@ if (method_is('POST')) {
 $loadError = null;
 $notesWarning = null;
 
-// 1. Load active breeding / gestation records (including sow photo_url)
+// 0. Load all registered sows separately (avoids PostgREST embedded join errors)
+$allSows = [];
+try {
+    $sowsRaw = $supabase->select('sows', [
+        'select' => 'id,name,tag_number,status,photo_url,archived_at',
+        'owner_id' => 'eq.' . $userId,
+        'order' => 'name.asc',
+    ], $token);
+    $allSows = is_array($sowsRaw) ? $sowsRaw : [];
+} catch (Throwable $exception) {
+    error_log('Schedule sows fetch failed: ' . $exception->getMessage());
+    $allSows = [];
+}
+
+$sowLookup = [];
+$activeSows = [];
+foreach ($allSows as $s) {
+    $sid = (string) ($s['id'] ?? '');
+    if ($sid !== '') {
+        $sowLookup[$sid] = $s;
+        if (($s['archived_at'] ?? null) === null) {
+            $activeSows[$sid] = $s;
+        }
+    }
+}
+
+// 1. Load active breeding / gestation records without nested sows(...) join
 try {
     $rows = $supabase->select('breeding_records', [
-        'select' => 'id,sow_id,breeding_date,expected_farrowing_date,sows(name,tag_number,status,photo_url,archived_at)',
+        'select' => 'id,sow_id,breeding_date,expected_farrowing_date',
         'owner_id' => 'eq.' . $userId,
         'order' => 'breeding_date.desc',
     ], $token);
+    $rows = is_array($rows) ? $rows : [];
 } catch (Throwable $exception) {
     error_log('Schedule failed: ' . $exception->getMessage());
     $rows = [];
@@ -89,20 +116,38 @@ try {
 
 $latest = [];
 foreach ($rows as $row) {
-    if (($row['sows']['archived_at'] ?? null) === null && !isset($latest[$row['sow_id']])) {
-        $latest[$row['sow_id']] = $row;
+    $sid = (string) ($row['sow_id'] ?? '');
+    if ($sid === '' || !isset($sowLookup[$sid])) {
+        continue;
+    }
+    $sowInfo = $sowLookup[$sid];
+    if (($sowInfo['archived_at'] ?? null) === null && !isset($latest[$sid])) {
+        $row['sow_resolved'] = $sowInfo;
+        $latest[$sid] = $row;
     }
 }
 $schedule = array_values($latest);
-usort($schedule, static fn (array $a, array $b): int => strcmp($a['expected_farrowing_date'], $b['expected_farrowing_date']));
+usort($schedule, static fn (array $a, array $b): int => strcmp((string) $a['expected_farrowing_date'], (string) $b['expected_farrowing_date']));
 
-// 2. Load scheduled care activities (including sow photo_url)
+$sowsInSchedule = [];
+foreach ($schedule as $rec) {
+    $sowsInSchedule[(string) ($rec['sow_id'] ?? '')] = true;
+}
+$unbredActiveSows = [];
+foreach ($activeSows as $sid => $sowObj) {
+    if (!isset($sowsInSchedule[$sid])) {
+        $unbredActiveSows[] = $sowObj;
+    }
+}
+
+// 2. Load scheduled care activities without nested sows(...) join
 try {
     $careRows = $supabase->select('care_activities', [
-        'select' => 'id,sow_id,activity_type,scheduled_date,completed_at,sows(name,tag_number,photo_url,archived_at)',
+        'select' => 'id,sow_id,activity_type,scheduled_date,completed_at',
         'owner_id' => 'eq.' . $userId,
         'order' => 'scheduled_date.asc',
     ], $token);
+    $careRows = is_array($careRows) ? $careRows : [];
 } catch (Throwable $exception) {
     error_log('Schedule care failed: ' . $exception->getMessage());
     $careRows = [];
@@ -115,6 +160,7 @@ try {
         'owner_id' => 'eq.' . $userId,
         'order' => 'created_at.asc',
     ], $token);
+    $calendarNotes = is_array($calendarNotes) ? $calendarNotes : [];
 } catch (Throwable $exception) {
     error_log('Calendar notes load failed: ' . $exception->getMessage());
     $calendarNotes = [];
@@ -124,42 +170,45 @@ try {
 // Group events by YYYY-MM-DD for fast calendar rendering
 $eventsByDate = [];
 foreach ($schedule as $rec) {
-    $d = $rec['expected_farrowing_date'];
-    $sowName = $rec['sows']['name'] ?? 'Sow';
+    $d = (string) $rec['expected_farrowing_date'];
+    $sowInfo = $rec['sow_resolved'] ?? [];
+    $sowName = (string) ($sowInfo['name'] ?? 'Sow');
     $eventsByDate[$d][] = [
         'type' => 'farrowing',
         'label' => 'Farrowing: ' . $sowName,
         'sow_name' => $sowName,
-        'photo_url' => $rec['sows']['photo_url'] ?? '',
-        'detail' => 'Tag ' . ($rec['sows']['tag_number'] ?? '—') . ' · Bred ' . format_date($rec['breeding_date']),
-        'url' => url('/sows/view.php?id=' . rawurlencode($rec['sow_id'])),
+        'photo_url' => (string) ($sowInfo['photo_url'] ?? ''),
+        'detail' => 'Tag ' . ($sowInfo['tag_number'] ?? '—') . ' · Bred ' . format_date((string) $rec['breeding_date']),
+        'url' => url('/sows/view.php?id=' . rawurlencode((string) $rec['sow_id'])),
     ];
 }
 
 foreach ($careRows as $act) {
-    if (($act['sows']['archived_at'] ?? null) !== null) {
+    $sid = (string) ($act['sow_id'] ?? '');
+    $sowInfo = $sowLookup[$sid] ?? [];
+    if ($sowInfo === [] || ($sowInfo['archived_at'] ?? null) !== null) {
         continue;
     }
-    $d = $act['scheduled_date'];
-    $sowName = $act['sows']['name'] ?? 'Sow';
+    $d = (string) $act['scheduled_date'];
+    $sowName = (string) ($sowInfo['name'] ?? 'Sow');
     $actTitle = ucwords(str_replace('_', ' ', (string) $act['activity_type']));
     $eventsByDate[$d][] = [
         'type' => 'care',
         'label' => $actTitle . ': ' . $sowName,
         'sow_name' => $sowName,
-        'photo_url' => $act['sows']['photo_url'] ?? '',
-        'detail' => ($act['completed_at'] ? 'Completed' : 'Pending') . ' · Tag ' . ($act['sows']['tag_number'] ?? '—'),
-        'url' => url('/care/edit.php?id=' . rawurlencode($act['id'])),
+        'photo_url' => (string) ($sowInfo['photo_url'] ?? ''),
+        'detail' => ($act['completed_at'] ? 'Completed' : 'Pending') . ' · Tag ' . ($sowInfo['tag_number'] ?? '—'),
+        'url' => url('/care/edit.php?id=' . rawurlencode((string) $act['id'])),
     ];
 }
 
 foreach ($calendarNotes as $note) {
-    $d = $note['note_date'];
+    $d = (string) $note['note_date'];
     $eventsByDate[$d][] = [
         'type' => 'note',
         'id' => $note['id'],
-        'label' => $note['title'],
-        'detail' => $note['note_text'],
+        'label' => (string) $note['title'],
+        'detail' => (string) $note['note_text'],
     ];
 }
 
@@ -197,7 +246,8 @@ require dirname(__DIR__, 2) . '/includes/header.php';
     transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     transition-delay: var(--reveal-delay, 0ms);
 }
-[data-reveal].is-visible {
+[data-reveal].is-visible,
+.table-card.schedule-table.is-visible {
     opacity: 1;
     transform: translateY(0) scale(1);
 }
@@ -402,9 +452,9 @@ html[data-theme="dark"] .gcal-pill.note {
     gap: 0.6rem;
 }
 .gcal-sow-thumb {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
     object-fit: cover;
     flex-shrink: 0;
     border: 1.5px solid var(--line);
@@ -413,7 +463,7 @@ html[data-theme="dark"] .gcal-pill.note {
     display: inline-grid;
     place-items: center;
     font-weight: 800;
-    font-size: 0.92rem;
+    font-size: 1rem;
 }
 .gcal-event-card p {
     margin: 0;
@@ -424,9 +474,47 @@ html[data-theme="dark"] .gcal-pill.note {
 .sched-table-sow {
     display: inline-flex;
     align-items: center;
-    gap: 0.7rem;
+    gap: 0.75rem;
     text-decoration: none;
     color: inherit;
+}
+.sched-unbred-section {
+    margin-top: 1.5rem;
+}
+.sched-unbred-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+    margin-top: 0.85rem;
+}
+.sched-unbred-card {
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.22s ease, border-color 0.22s ease;
+}
+html[data-theme="dark"] .sched-unbred-card {
+    background: #14221b;
+}
+.sched-unbred-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(47, 122, 80, 0.5);
+}
+.sched-unbred-hero {
+    height: 140px;
+    background: linear-gradient(135deg, #1d4e34 0%, #0e2418 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+.sched-unbred-hero img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 @media (max-width: 640px) {
     .gcal-cell {
@@ -540,12 +628,12 @@ html[data-theme="dark"] .gcal-pill.note {
                                     <span class="gcal-sow-thumb"><?= e(strtoupper(mb_substr((string) ($ev['sow_name'] ?? 'S'), 0, 1))) ?></span>
                                 <?php endif; ?>
                                 <div>
-                                    <strong style="display:block;font-size:0.92rem;margin-bottom:0.1rem;"><?= e($ev['label']) ?></strong>
+                                    <strong style="display:block;font-size:0.96rem;margin-bottom:0.1rem;"><?= e($ev['label']) ?></strong>
                                     <p><?= e($ev['detail']) ?></p>
                                 </div>
                             </div>
                         <?php else: ?>
-                            <strong style="display:block;font-size:0.92rem;margin-bottom:0.15rem;"><?= e($ev['label']) ?></strong>
+                            <strong style="display:block;font-size:0.96rem;margin-bottom:0.15rem;"><?= e($ev['label']) ?></strong>
                             <p><?= nl2br(e($ev['detail'])) ?></p>
                         <?php endif; ?>
                     </div>
@@ -573,33 +661,36 @@ html[data-theme="dark"] .gcal-pill.note {
 
 <!-- 114-Day Gestation Schedule Table -->
 <div class="rule-banner card" data-reveal><span class="rule-number">114</span><div><strong>Expected farrowing rule</strong><p>Breeding date + 114 calendar days. Dates are stored as calendar dates to avoid timezone shifts.</p></div></div>
-<section class="card table-card schedule-table" data-reveal>
+<section class="card table-card schedule-table is-visible" data-reveal>
 <?php if (!$schedule && !$loadError): ?>
     <div class="empty-state embedded"><span class="empty-icon"><?= nav_icon('calendar') ?></span><h2>Your gestation schedule is empty</h2><p>Add a breeding record to calculate and display an expected farrowing date.</p><a class="button" href="<?= e(url('/breeding/create.php')) ?>">Add breeding record</a></div>
 <?php else: ?>
     <div class="responsive-table"><table>
         <thead><tr><th>Sow</th><th>Breeding date</th><th>Expected farrowing</th><th>Time remaining</th><th>Status</th><th></th></tr></thead>
         <tbody>
-        <?php foreach ($schedule as $record): $sow = $record['sows'] ?? []; [$label, $class, $days] = gestation_state($record['expected_farrowing_date'], $today); ?>
+        <?php foreach ($schedule as $record):
+            $sow = $record['sow_resolved'] ?? [];
+            [$label, $class, $days] = gestation_state((string) $record['expected_farrowing_date'], $today);
+        ?>
             <tr>
                 <td>
-                    <a class="sched-table-sow" href="<?= e(url('/sows/view.php?id=' . rawurlencode($record['sow_id']))) ?>">
+                    <a class="sched-table-sow" href="<?= e(url('/sows/view.php?id=' . rawurlencode((string) $record['sow_id']))) ?>">
                         <?php if (!empty($sow['photo_url'])): ?>
                             <img src="<?= e($sow['photo_url']) ?>" alt="<?= e($sow['name'] ?? 'Sow') ?>" class="gcal-sow-thumb">
                         <?php else: ?>
                             <span class="gcal-sow-thumb"><?= e(strtoupper(mb_substr((string) ($sow['name'] ?? 'S'), 0, 1))) ?></span>
                         <?php endif; ?>
                         <span>
-                            <strong class="table-primary" style="display:block;"><?= e($sow['name'] ?? 'Sow') ?></strong>
+                            <strong class="table-primary" style="display:block;font-size:1.02rem;"><?= e($sow['name'] ?? 'Sow') ?></strong>
                             <small>Tag <?= e($sow['tag_number'] ?? '—') ?></small>
                         </span>
                     </a>
                 </td>
-                <td><?= e(format_date($record['breeding_date'])) ?></td>
-                <td><strong><?= e(format_date($record['expected_farrowing_date'])) ?></strong></td>
+                <td><?= e(format_date((string) $record['breeding_date'])) ?></td>
+                <td><strong><?= e(format_date((string) $record['expected_farrowing_date'])) ?></strong></td>
                 <td><?= $days < 0 ? e(abs($days) . ' days past') : e($days . ' days') ?></td>
                 <td><span class="status <?= e($class) ?>"><?= e($label) ?></span></td>
-                <td><a href="<?= e(url('/breeding/edit.php?id=' . rawurlencode($record['id']))) ?>">Edit</a></td>
+                <td><a href="<?= e(url('/breeding/edit.php?id=' . rawurlencode((string) $record['id']))) ?>">Edit</a></td>
             </tr>
         <?php endforeach; ?>
         </tbody>
@@ -608,13 +699,59 @@ html[data-theme="dark"] .gcal-pill.note {
 </section>
 <p class="schedule-note" data-reveal>Status rule: 0–7 days is “Due soon,” more than 7 days is “On track,” and dates before today are “Past expected date.” Confirm actual farrowing events in farm notes.</p>
 
+<?php if (!empty($unbredActiveSows)): ?>
+    <section class="sched-unbred-section" data-reveal>
+        <h2 style="margin:0 0 0.25rem;font-size:1.15rem;">Registered active sows awaiting a breeding record</h2>
+        <p style="margin:0;color:var(--muted);font-size:0.85rem;">Add a breeding record to include these sows in the 114-day gestation table above.</p>
+        <div class="sched-unbred-grid">
+            <?php foreach ($unbredActiveSows as $uSow):
+                $uId = (string) ($uSow['id'] ?? '');
+                $uName = (string) ($uSow['name'] ?? 'Sow');
+                $uTag = (string) ($uSow['tag_number'] ?? '');
+                $uPhoto = (string) ($uSow['photo_url'] ?? '');
+            ?>
+                <article class="sched-unbred-card">
+                    <div class="sched-unbred-hero">
+                        <?php if ($uPhoto !== ''): ?>
+                            <img src="<?= e($uPhoto) ?>" alt="<?= e($uName) ?>">
+                        <?php else: ?>
+                            <span class="animal-avatar large" style="width:64px;height:64px;font-size:1.55rem;">
+                                <?= e(strtoupper(mb_substr($uName, 0, 1))) ?>
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                    <div style="padding:0.9rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:0.6rem;">
+                        <div>
+                            <strong style="display:block;font-size:1rem;"><?= e($uName) ?></strong>
+                            <small style="color:var(--muted);">Tag <?= e($uTag !== '' ? $uTag : '—') ?></small>
+                        </div>
+                        <a class="button" style="padding:0.36rem 0.76rem;font-size:0.8rem;" href="<?= e(url('/breeding/create.php?sow_id=' . rawurlencode($uId))) ?>">
+                            + Add breeding
+                        </a>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    </section>
+<?php endif; ?>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const revealEls = document.querySelectorAll('[data-reveal]');
+    const revealEls = Array.from(document.querySelectorAll('[data-reveal]'));
+    revealEls.forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 1.15) {
+            el.classList.add('is-visible');
+        }
+    });
     if ('IntersectionObserver' in window) {
         const obs = new IntersectionObserver(entries => {
-            entries.forEach(e => e.target.classList.toggle('is-visible', e.isIntersecting));
-        }, { threshold: 0.08 });
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.classList.add('is-visible');
+                }
+            });
+        }, { threshold: 0.05 });
         revealEls.forEach(el => obs.observe(el));
     } else {
         revealEls.forEach(el => el.classList.add('is-visible'));
