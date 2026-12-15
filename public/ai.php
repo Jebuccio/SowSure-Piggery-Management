@@ -162,6 +162,7 @@ html[data-theme="dark"] .ai-workspace {
     background-color: var(--ai-bg);
     color: var(--ai-ink);
     font-size: 0.86rem;
+    box-sizing: border-box;
 }
 .ai-filter-tabs {
     display: grid;
@@ -235,6 +236,7 @@ html[data-theme="dark"] .ai-workspace {
     display: flex;
     align-items: center;
     gap: 0.15rem;
+    flex-shrink: 0;
 }
 .ai-icon-mini {
     width: 30px;
@@ -281,8 +283,8 @@ html[data-theme="dark"] .ai-workspace {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.55rem;
-    padding: 0.68rem 1rem;
+    gap: 0.5rem;
+    padding: 0.65rem 1rem;
     border-bottom: 1px solid var(--ai-border);
     background-color: var(--ai-bg);
     flex-wrap: wrap;
@@ -293,12 +295,14 @@ html[data-theme="dark"] .ai-workspace {
     align-items: center;
     gap: 0.45rem;
     flex-wrap: wrap;
+    min-width: 0;
 }
 .ai-title-group {
     display: flex;
     align-items: center;
     gap: 0.45rem;
     flex-wrap: wrap;
+    min-width: 0;
 }
 .ai-pill-btn {
     display: inline-flex;
@@ -315,6 +319,7 @@ html[data-theme="dark"] .ai-workspace {
     font-weight: 600;
     cursor: pointer;
     text-decoration: none;
+    white-space: nowrap;
     transition: background-color 0.16s ease, transform 0.14s ease;
 }
 .ai-pill-btn:hover:not(:disabled) {
@@ -347,6 +352,10 @@ html[data-theme="dark"] .ai-workspace {
     color: var(--ai-badge-ink);
     font-size: 0.75rem;
     font-weight: 700;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .ai-pinned-bar {
@@ -400,34 +409,51 @@ html[data-theme="dark"] .ai-workspace {
 }
 
 .ai-empty-hero {
-    margin: auto;
-    max-width: 640px;
+    margin: 0.75rem auto;
+    max-width: 720px;
+    width: 100%;
     text-align: center;
-    padding: 0.5rem;
+    padding: 0.5rem 0.25rem;
     animation: aiFadeSlide 0.3s ease both;
+    box-sizing: border-box;
 }
 .ai-empty-hero h2 {
-    font-size: 1.6rem;
-    margin: 0.45rem 0 0.35rem;
+    font-size: 1.55rem;
+    margin: 0.5rem 0 0.35rem;
     color: var(--ai-ink);
+    overflow-wrap: break-word;
 }
 .ai-empty-hero p {
     color: var(--ai-muted);
-    margin-bottom: 1.15rem;
+    margin: 0 auto 1.15rem;
+    max-width: 580px;
+    overflow-wrap: break-word;
 }
 .ai-starter-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 0.65rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
     text-align: left;
+    width: 100%;
+}
+@media (max-width: 600px) {
+    .ai-starter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 .ai-starter-card {
-    padding: 0.85rem 0.95rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    width: 100%;
+    padding: 0.88rem 1rem;
     border-radius: 14px;
     border: 1px solid var(--ai-border);
     background-color: var(--ai-card-bg);
     color: var(--ai-ink);
     cursor: pointer;
+    box-sizing: border-box;
     transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
 }
 .ai-starter-card:hover {
@@ -438,14 +464,20 @@ html[data-theme="dark"] .ai-workspace {
 .ai-starter-card strong {
     display: block;
     font-size: 0.94rem;
+    line-height: 1.35;
     color: var(--ai-ink);
-    margin-bottom: 0.2rem;
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 .ai-starter-card span {
     display: block;
     font-size: 0.82rem;
     color: var(--ai-muted);
-    line-height: 1.4;
+    line-height: 1.42;
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: break-word;
 }
 
 .ai-msg-row {
@@ -481,6 +513,7 @@ html[data-theme="dark"] .ai-workspace {
 }
 .ai-msg-body {
     max-width: 86%;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
@@ -492,6 +525,7 @@ html[data-theme="dark"] .ai-workspace {
     background-color: var(--ai-card-bg);
     color: var(--ai-ink);
     word-break: break-word;
+    overflow-wrap: break-word;
 }
 .ai-msg-row.is-user .ai-msg-bubble {
     background: linear-gradient(135deg, #214e34, #2b6343);
@@ -600,6 +634,7 @@ html[data-theme="dark"] .ai-workspace {
     font-size: 0.76rem;
     font-weight: 600;
     cursor: pointer;
+    white-space: nowrap;
     transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 .ai-quick-chip:hover {
@@ -1278,7 +1313,7 @@ html:not([data-theme="dark"]) .ai-modal-dialog {
             loader.remove();
             thread.messages.push({
                 role: 'model',
-                text: '⚠️ Could not reach /api/ai_assistant.php (' + (err?.message || 'Network error') + '). Make sure PHP server is running on localhost:8000.',
+                text: '⚠️ Could not reach /api/ai_assistant.php (' + (err?.message || 'Network error') + ').',
                 important: false
             });
         } finally {

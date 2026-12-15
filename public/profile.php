@@ -25,6 +25,7 @@ if (!isset($supportedLanguages[$values['preferred_language']])) {
     $values['preferred_language'] = 'en';
 }
 $avatarUrl = (string) ($profile['avatar_url'] ?? '');
+$accountEmail = trim((string) ($_SESSION['auth']['email'] ?? $profile['login_email'] ?? ''));
 
 if (method_is('POST')) {
     verify_csrf();
@@ -155,7 +156,7 @@ require dirname(__DIR__) . '/includes/header.php';
 
 .prof-grid {
     display: grid;
-    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    grid-template-columns: minmax(290px, 345px) minmax(0, 1fr);
     gap: 1.35rem;
     align-items: start;
 }
@@ -214,12 +215,14 @@ require dirname(__DIR__) . '/includes/header.php';
     transform: translateY(-1px);
     border-color: #2f7a50;
 }
+
 .prof-stats-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.6rem;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
     margin: 1rem 0;
-    padding: 0.75rem;
+    padding: 0.8rem 0.85rem;
     border-radius: 12px;
     background: var(--cream);
     border: 1px solid var(--line);
@@ -228,15 +231,53 @@ require dirname(__DIR__) . '/includes/header.php';
 html[data-theme="dark"] .prof-stats-row {
     background: #121e18;
 }
-.prof-stats-row strong {
-    display: block;
-    font-size: 1.1rem;
-    color: var(--ink);
+.prof-stat-cell {
+    min-width: 0;
 }
-.prof-stats-row small {
+.prof-stat-cell strong {
+    display: block;
+    font-size: 1.05rem;
+    color: var(--ink);
+    line-height: 1.25;
+}
+.prof-stat-handle {
+    display: block;
+    font-size: 0.84rem !important;
+    font-weight: 700 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.prof-stat-cell small {
+    display: block;
+    margin-top: 0.2rem;
     font-size: 0.74rem;
     color: var(--muted);
 }
+
+.prof-detail-list {
+    margin: 0.85rem 0 0;
+    padding: 0;
+    text-align: left;
+}
+.prof-detail-item {
+    padding: 0.65rem 0;
+    border-top: 1px solid var(--line);
+}
+.prof-detail-item dt {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 0.15rem;
+}
+.prof-detail-item dd {
+    margin: 0;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
 .prof-form-card {
     padding: 1.45rem 1.55rem;
     border-radius: 18px;
@@ -349,21 +390,33 @@ html[data-theme="dark"] .prof-stats-row {
             <p style="margin:0;color:var(--muted);font-size:0.9rem;"><?= e($values['farm_name'] ?: 'My Piggery Farm') ?></p>
 
             <div class="prof-stats-row">
-                <div>
+                <div class="prof-stat-cell">
                     <strong><?= $activeSowCount ?></strong>
                     <small>Active Sows</small>
                 </div>
-                <div>
-                    <strong>@<?= e($values['username'] ?: 'farmer') ?></strong>
+                <div class="prof-stat-cell" title="<?= e('@' . ($values['username'] ?: 'farmer')) ?>">
+                    <strong class="prof-stat-handle">@<?= e($values['username'] ?: 'farmer') ?></strong>
                     <small>Handle</small>
                 </div>
             </div>
 
-            <dl class="detail-list" style="text-align:left;margin-top:0.85rem;">
-                <div><dt>Account email</dt><dd><?= e($_SESSION['auth']['email'] ?? '—') ?></dd></div>
-                <div><dt>Language</dt><dd><?= e($supportedLanguages[$values['preferred_language']] ?? 'English') ?></dd></div>
-                <div><dt>Member since</dt><dd><?= e(format_date($profile['created_at'] ?? null)) ?></dd></div>
-                <div><dt>Timezone</dt><dd>Asia/Manila (PHT)</dd></div>
+            <dl class="prof-detail-list">
+                <div class="prof-detail-item">
+                    <dt>Account email</dt>
+                    <dd><?= e($accountEmail !== '' ? $accountEmail : 'Not listed') ?></dd>
+                </div>
+                <div class="prof-detail-item">
+                    <dt>Language</dt>
+                    <dd><?= e($supportedLanguages[$values['preferred_language']] ?? 'English') ?></dd>
+                </div>
+                <div class="prof-detail-item">
+                    <dt>Member since</dt>
+                    <dd><?= e(format_date($profile['created_at'] ?? null)) ?></dd>
+                </div>
+                <div class="prof-detail-item">
+                    <dt>Timezone</dt>
+                    <dd>Asia/Manila (PHT)</dd>
+                </div>
             </dl>
         </div>
     </aside>
@@ -588,7 +641,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             outCtx.drawImage(loadedImg, x, y, drawW, drawH);
 
-            // Instant live preview on both main profile card and bottom-left sidebar avatar
             const previewDataUrl = outCanvas.toDataURL('image/jpeg', 0.9);
             const mainWrap = document.getElementById('mainProfileAvatarWrap');
             if (mainWrap) {
