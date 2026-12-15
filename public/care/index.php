@@ -146,6 +146,30 @@ require dirname(__DIR__, 2) . '/includes/header.php';
     z-index: 1;
 }
 
+.stats-grid .stat-card.card[data-href] {
+    cursor: pointer;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.stats-grid .stat-card.card[data-href]:hover {
+    transform: translateY(-3px);
+    border-color: rgba(47, 122, 80, 0.55);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.14);
+}
+.stats-grid .stat-card.card[data-href]:focus-visible {
+    outline: 2px solid #2f7a50;
+    outline-offset: 2px;
+}
+.stat-redirect-hint {
+    display: inline-block;
+    margin-top: 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #2f7a50;
+}
+html[data-theme="dark"] .stat-redirect-hint {
+    color: #7ee0a6;
+}
+
 .care-toolbar {
     display: flex;
     align-items: center;
@@ -206,7 +230,6 @@ html[data-theme="dark"] .care-toolbar {
     box-shadow: 0 4px 12px rgba(47, 122, 80, 0.28);
 }
 
-/* Hierarchical Care Cards with Large Sow Image */
 .care-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
@@ -238,7 +261,6 @@ html[data-theme="dark"] .care-card {
     opacity: 0.84;
 }
 
-/* 1. Large Sow Photo Banner */
 .care-sow-hero {
     position: relative;
     height: 175px;
@@ -304,7 +326,6 @@ html[data-theme="dark"] .care-card {
     border: 1px solid rgba(187, 247, 208, 0.35);
 }
 
-/* Body Hierarchy: Main Title (Big) -> Sub-topic Sow (Mid-Big) -> Date/Notes/Actions */
 .care-card-body {
     padding: 1.15rem 1.25rem 1.2rem;
     display: flex;
@@ -405,17 +426,32 @@ html[data-theme="dark"] .care-notes-box {
         </div>
 
         <section class="stats-grid" style="margin-bottom:1.35rem;" aria-label="Care summary">
-            <article class="stat-card card">
+            <article class="stat-card card" data-href="<?= e(url('/care/index.php?view=upcoming')) ?>" role="link" tabindex="0">
                 <span class="stat-icon earth"><?= nav_icon('care') ?></span>
-                <div><small>Upcoming</small><strong><?= $upcomingCount ?></strong><span>Scheduled care</span></div>
+                <div>
+                    <small>Upcoming</small>
+                    <strong><?= $upcomingCount ?></strong>
+                    <span>Scheduled care</span>
+                    <span class="stat-redirect-hint">Filter upcoming &rarr;</span>
+                </div>
             </article>
-            <article class="stat-card card <?= $overdueCount ? 'needs-attention' : '' ?>">
+            <article class="stat-card card <?= $overdueCount ? 'needs-attention' : '' ?>" data-href="<?= e(url('/care/index.php?view=overdue')) ?>" role="link" tabindex="0">
                 <span class="stat-icon amber"><?= nav_icon('care') ?></span>
-                <div><small>Overdue</small><strong><?= $overdueCount ?></strong><span><?= $overdueCount ? 'Needs attention' : 'All caught up' ?></span></div>
+                <div>
+                    <small>Overdue</small>
+                    <strong><?= $overdueCount ?></strong>
+                    <span><?= $overdueCount ? 'Needs attention' : 'All caught up' ?></span>
+                    <span class="stat-redirect-hint">Filter overdue &rarr;</span>
+                </div>
             </article>
-            <article class="stat-card card">
+            <article class="stat-card card" data-href="<?= e(url('/care/index.php?view=completed')) ?>" role="link" tabindex="0">
                 <span class="stat-icon light"><?= nav_icon('calendar') ?></span>
-                <div><small>Completed</small><strong><?= $completedCount ?></strong><span>Finished records</span></div>
+                <div>
+                    <small>Completed</small>
+                    <strong><?= $completedCount ?></strong>
+                    <span>Finished records</span>
+                    <span class="stat-redirect-hint">Filter completed &rarr;</span>
+                </div>
             </article>
         </section>
 
@@ -459,7 +495,6 @@ html[data-theme="dark"] .care-notes-box {
                              data-search="<?= e($searchHay) ?>"
                              style="animation-delay:<?= min($idx * 45, 270) ?>ms;">
 
-                        <!-- 1. Large Sow Photo -->
                         <a href="<?= e(url('/sows/view.php?id=' . rawurlencode((string) $sow['id']))) ?>" class="care-sow-hero">
                             <?php if ($sowPhoto !== ''): ?>
                                 <img src="<?= e($sowPhoto) ?>" alt="<?= e($sowName) ?>">
@@ -471,7 +506,6 @@ html[data-theme="dark"] .care-notes-box {
                         </a>
 
                         <div class="care-card-body">
-                            <!-- 2. Main Title (Big) -->
                             <div class="care-main-title-row">
                                 <h2 class="care-main-title">
                                     <span class="care-type-dot" style="background:<?= e($typeAccent) ?>;"></span>
@@ -482,13 +516,11 @@ html[data-theme="dark"] .care-notes-box {
                                 </a>
                             </div>
 
-                            <!-- 3. Sub-topic (Mid-Big: Sow & Tag) -->
                             <a href="<?= e(url('/sows/view.php?id=' . rawurlencode((string) $sow['id']))) ?>" class="care-subtopic-sow">
                                 <span><?= e($sowName) ?></span>
                                 <span class="care-subtopic-tag">· Tag <?= e($sowTag !== '' ? $sowTag : '—') ?></span>
                             </a>
 
-                            <!-- 4. Supporting Date & Notes -->
                             <p class="care-meta-date">
                                 Scheduled for <strong><?= e(format_date((string) $act['scheduled_date'], 'M j, Y')) ?></strong>
                             </p>
@@ -497,7 +529,6 @@ html[data-theme="dark"] .care-notes-box {
                                 <p class="care-notes-box"><?= e((string) $act['notes']) ?></p>
                             <?php endif; ?>
 
-                            <!-- 5. Actions -->
                             <div class="care-card-actions">
                                 <form method="post" style="margin:0;" data-no-loading="true">
                                     <?= csrf_field() ?>
@@ -533,6 +564,23 @@ html[data-theme="dark"] .care-notes-box {
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.stats-grid .stat-card.card[data-href]').forEach(function (card) {
+        function go() {
+            const href = card.getAttribute('data-href');
+            if (href) window.location.href = href;
+        }
+        card.addEventListener('click', function (e) {
+            if (e.target.closest('a, button, input, select, textarea, form')) return;
+            go();
+        });
+        card.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                go();
+            }
+        });
+    });
+
     const searchInput = document.getElementById('careSearch');
     const cards = Array.from(document.querySelectorAll('[data-care-card]'));
     const emptyState = document.getElementById('careFilterEmpty');

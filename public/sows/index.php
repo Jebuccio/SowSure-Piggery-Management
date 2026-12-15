@@ -9,7 +9,6 @@ $today = manila_today();
 $todayDate = new DateTimeImmutable($today);
 $view = ($_GET['view'] ?? 'active') === 'archived' ? 'archived' : 'active';
 
-// Handle quick inline photo upload, archive/restore, or permanent delete
 if (method_is('POST')) {
     verify_csrf();
     $action = (string) ($_POST['action'] ?? '');
@@ -181,6 +180,30 @@ require dirname(__DIR__, 2) . '/includes/header.php';
     }
 }
 
+.stats-grid .stat-card.card[data-href] {
+    cursor: pointer;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.stats-grid .stat-card.card[data-href]:hover {
+    transform: translateY(-3px);
+    border-color: rgba(47, 122, 80, 0.55);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.14);
+}
+.stats-grid .stat-card.card[data-href]:focus-visible {
+    outline: 2px solid #2f7a50;
+    outline-offset: 2px;
+}
+.stat-redirect-hint {
+    display: inline-block;
+    margin-top: 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #2f7a50;
+}
+html[data-theme="dark"] .stat-redirect-hint {
+    color: #7ee0a6;
+}
+
 .sow-toolbar {
     display: flex;
     align-items: center;
@@ -343,21 +366,41 @@ html[data-theme="dark"] .sow-meta-strip {
 <?php if ($loadError): ?><div class="form-alert" role="alert" style="margin-bottom:1rem;"><?= e($loadError) ?></div><?php endif; ?>
 
 <section class="stats-grid" style="margin-bottom:1.35rem;" aria-label="Herd metrics">
-    <article class="stat-card card" data-reveal style="--reveal-delay:0ms;">
+    <article class="stat-card card" data-href="<?= e(url('/sows/index.php?view=active')) ?>" role="link" tabindex="0" data-reveal style="--reveal-delay:0ms;">
         <span class="stat-icon"><?= nav_icon('sow') ?></span>
-        <div><small>Active sows</small><strong><?= count($activeSows) ?></strong><span>In active herd</span></div>
+        <div>
+            <small>Active sows</small>
+            <strong><?= count($activeSows) ?></strong>
+            <span>In active herd</span>
+            <span class="stat-redirect-hint">View active herd &rarr;</span>
+        </div>
     </article>
-    <article class="stat-card card" data-reveal style="--reveal-delay:60ms;">
+    <article class="stat-card card" data-href="<?= e(url('/breeding/index.php')) ?>" role="link" tabindex="0" data-reveal style="--reveal-delay:60ms;">
         <span class="stat-icon light"><?= nav_icon('breeding') ?></span>
-        <div><small>Gestating / bred</small><strong><?= $gestatingCount ?></strong><span>With breeding records</span></div>
+        <div>
+            <small>Gestating / bred</small>
+            <strong><?= $gestatingCount ?></strong>
+            <span>With breeding records</span>
+            <span class="stat-redirect-hint">Open breeding records &rarr;</span>
+        </div>
     </article>
-    <article class="stat-card card <?= $attentionCount ? 'needs-attention' : '' ?>" data-reveal style="--reveal-delay:120ms;">
+    <article class="stat-card card <?= $attentionCount ? 'needs-attention' : '' ?>" data-href="<?= e(url('/care/index.php?view=overdue')) ?>" role="link" tabindex="0" data-reveal style="--reveal-delay:120ms;">
         <span class="stat-icon amber"><?= nav_icon('care') ?></span>
-        <div><small>Needs attention</small><strong><?= $attentionCount ?></strong><span><?= $attentionCount ? 'Isolated or sick' : 'All healthy' ?></span></div>
+        <div>
+            <small>Needs attention</small>
+            <strong><?= $attentionCount ?></strong>
+            <span><?= $attentionCount ? 'Isolated or sick' : 'All healthy' ?></span>
+            <span class="stat-redirect-hint">Check care tasks &rarr;</span>
+        </div>
     </article>
-    <article class="stat-card card" data-reveal style="--reveal-delay:180ms;">
+    <article class="stat-card card" data-href="<?= e(url('/sows/index.php?view=archived')) ?>" role="link" tabindex="0" data-reveal style="--reveal-delay:180ms;">
         <span class="stat-icon earth"><?= nav_icon('calendar') ?></span>
-        <div><small>Archived</small><strong><?= count($archivedSows) ?></strong><span>Historical records</span></div>
+        <div>
+            <small>Archived</small>
+            <strong><?= count($archivedSows) ?></strong>
+            <span>Historical records</span>
+            <span class="stat-redirect-hint">View archived sows &rarr;</span>
+        </div>
     </article>
 </section>
 
@@ -487,6 +530,23 @@ html[data-theme="dark"] .sow-meta-strip {
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.stats-grid .stat-card.card[data-href]').forEach(function (card) {
+        function go() {
+            const href = card.getAttribute('data-href');
+            if (href) window.location.href = href;
+        }
+        card.addEventListener('click', function (e) {
+            if (e.target.closest('a, button, input, select, textarea, form')) return;
+            go();
+        });
+        card.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                go();
+            }
+        });
+    });
+
     // 1. Inline Photo Auto-Submit
     document.querySelectorAll('.sow-auto-photo-input').forEach(function (input) {
         input.addEventListener('change', function () {

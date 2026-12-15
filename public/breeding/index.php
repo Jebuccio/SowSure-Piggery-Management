@@ -90,6 +90,30 @@ require dirname(__DIR__, 2) . '/includes/header.php';
     z-index: 1;
 }
 
+.stats-grid .stat-card.card[data-href] {
+    cursor: pointer;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.stats-grid .stat-card.card[data-href]:hover {
+    transform: translateY(-3px);
+    border-color: rgba(47, 122, 80, 0.55);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.14);
+}
+.stats-grid .stat-card.card[data-href]:focus-visible {
+    outline: 2px solid #2f7a50;
+    outline-offset: 2px;
+}
+.stat-redirect-hint {
+    display: inline-block;
+    margin-top: 0.2rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #2f7a50;
+}
+html[data-theme="dark"] .stat-redirect-hint {
+    color: #7ee0a6;
+}
+
 .br-toolbar {
     display: flex;
     align-items: center;
@@ -165,7 +189,6 @@ html[data-theme="dark"] .br-card { background: rgba(16, 29, 23, 0.84); }
     border-color: rgba(47, 122, 80, 0.55);
 }
 
-/* 1. Large Sow Photo Banner */
 .br-hero {
     position: relative;
     height: 175px;
@@ -229,7 +252,6 @@ html[data-theme="dark"] .br-card { background: rgba(16, 29, 23, 0.84); }
     border: 1px solid rgba(203, 213, 225, 0.25);
 }
 
-/* Hierarchy: Main Title (Farrowing Countdown/Status) -> Sub-topic (Sow Name & Tag) -> Dates & Progress */
 .br-card-body {
     padding: 1.15rem 1.25rem 1.2rem;
     display: flex;
@@ -345,17 +367,32 @@ html[data-theme="dark"] .br-dates-box { background: rgba(11, 20, 16, 0.75); }
         </div>
 
         <section class="stats-grid" style="margin-bottom:1.35rem;" aria-label="Breeding summary">
-            <article class="stat-card card">
+            <article class="stat-card card" data-href="<?= e(url('/breeding/index.php')) ?>" role="link" tabindex="0">
                 <span class="stat-icon"><?= nav_icon('breeding') ?></span>
-                <div><small>Total breedings</small><strong><?= count($breedingRows) ?></strong><span>Recorded matings</span></div>
+                <div>
+                    <small>Total breedings</small>
+                    <strong><?= count($breedingRows) ?></strong>
+                    <span>Recorded matings</span>
+                    <span class="stat-redirect-hint">All breeding records &rarr;</span>
+                </div>
             </article>
-            <article class="stat-card card">
+            <article class="stat-card card" data-href="<?= e(url('/schedule/index.php')) ?>" role="link" tabindex="0">
                 <span class="stat-icon light"><?= nav_icon('sow') ?></span>
-                <div><small>Active gestation</small><strong><?= $activeGestationCount ?></strong><span>Awaiting farrowing</span></div>
+                <div>
+                    <small>Active gestation</small>
+                    <strong><?= $activeGestationCount ?></strong>
+                    <span>Awaiting farrowing</span>
+                    <span class="stat-redirect-hint">Open gestation schedule &rarr;</span>
+                </div>
             </article>
-            <article class="stat-card card">
+            <article class="stat-card card" data-href="<?= e(url('/schedule/index.php')) ?>" role="link" tabindex="0">
                 <span class="stat-icon amber"><?= nav_icon('calendar') ?></span>
-                <div><small>Due within 14 days</small><strong><?= $dueSoonCount ?></strong><span>Prepare farrowing pen</span></div>
+                <div>
+                    <small>Due within 14 days</small>
+                    <strong><?= $dueSoonCount ?></strong>
+                    <span>Prepare farrowing pen</span>
+                    <span class="stat-redirect-hint">View farrowing calendar &rarr;</span>
+                </div>
             </article>
         </section>
 
@@ -404,7 +441,6 @@ html[data-theme="dark"] .br-dates-box { background: rgba(11, 20, 16, 0.75); }
                              data-search="<?= e($searchHay) ?>"
                              style="animation-delay:<?= min($idx * 45, 270) ?>ms;">
 
-                        <!-- 1. Large Sow Photo -->
                         <a href="<?= e(url('/sows/view.php?id=' . rawurlencode((string) $sow['id']))) ?>" class="br-hero">
                             <?php if ($sowPhoto !== ''): ?>
                                 <img src="<?= e($sowPhoto) ?>" alt="<?= e($sowName) ?>">
@@ -416,10 +452,8 @@ html[data-theme="dark"] .br-dates-box { background: rgba(11, 20, 16, 0.75); }
                         </a>
 
                         <div class="br-card-body">
-                            <!-- 2. Main Title (Big) -->
                             <h2 class="br-main-title"><?= e($mainHeadline) ?></h2>
 
-                            <!-- 3. Sub-topic (Mid-Big: Sow & Tag) -->
                             <a href="<?= e(url('/sows/view.php?id=' . rawurlencode((string) $sow['id']))) ?>" class="br-subtopic-sow">
                                 <span><?= e($sowName) ?></span>
                                 <span class="br-subtopic-tag">· Tag <?= e($sowTag !== '' ? $sowTag : '—') ?></span>
@@ -470,6 +504,23 @@ html[data-theme="dark"] .br-dates-box { background: rgba(11, 20, 16, 0.75); }
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.stats-grid .stat-card.card[data-href]').forEach(function (card) {
+        function go() {
+            const href = card.getAttribute('data-href');
+            if (href) window.location.href = href;
+        }
+        card.addEventListener('click', function (e) {
+            if (e.target.closest('a, button, input, select, textarea, form')) return;
+            go();
+        });
+        card.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                go();
+            }
+        });
+    });
+
     const searchInput = document.getElementById('brSearch');
     const cards = Array.from(document.querySelectorAll('[data-br-card]'));
     const emptyEl = document.getElementById('brFilterEmpty');
