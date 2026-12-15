@@ -4075,3 +4075,61 @@ html[data-theme="dark"] .flash-error {
   background: #472320;
   border-color: #7d3d38;
 }
+
+
+.ai-starter-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.75rem !important;
+    text-align: left !important;
+    width: 100% !important;
+}
+@media (max-width: 600px) {
+    .ai-starter-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+.ai-starter-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.25rem !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    padding: 0.88rem 1rem !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--ai-border) !important;
+    background-color: var(--ai-card-bg) !important;
+    color: var(--ai-ink) !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+    white-space: normal !important;
+    transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+.ai-starter-card:hover {
+    transform: translateY(-2px);
+    border-color: #4ade80 !important;
+    background-color: var(--ai-active-bg) !important;
+}
+.ai-starter-card,
+.ai-starter-card * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+}
+.ai-starter-card strong {
+    display: block !important;
+    font-size: 0.94rem !important;
+    line-height: 1.35 !important;
+    color: var(--ai-ink) !important;
+}
+.ai-starter-card span {
+    display: block !important;
+    font-size: 0.82rem !important;
+    color: var(--ai-muted) !important;
+    line-height: 1.42 !important;
+}
